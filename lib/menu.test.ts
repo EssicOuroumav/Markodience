@@ -8,7 +8,7 @@ const lire = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 describe("menu des écrans de travail", () => {
   it("les outils du menu suivent l'ordre du travail (voir menuOrdre.test.ts)", () => {
     const menu = (tabs as unknown as { MENU_TABS?: { slug: string }[] }).MENU_TABS;
-    expect(menu?.map((t) => t.slug)).toEqual(["identity", "personas", "audit", "pillars", "editorial", "posts", "organic", "kpi"]);
+    expect(menu?.map((t) => t.slug)).toEqual(["identity", "audit", "pillars", "editorial", "posts", "organic", "kpi"]);
   });
 
   it("il n'y a plus de bloc « Plus » ni de liste d'outils rangés", () => {
@@ -21,7 +21,7 @@ describe("menu des écrans de travail", () => {
   });
 
   it("les pages sorties du menu existent toujours (aucune adresse perdue)", () => {
-    for (const slug of ["assistant", "rules", "lives", "library", "community", "ideas", "plan", "charter", "tone"]) {
+    for (const slug of ["personas", "assistant", "rules", "lives", "library", "community", "ideas", "plan", "charter", "tone"]) {
       expect(existsSync(join(process.cwd(), "app/dashboard", slug, "page.tsx")), `/dashboard/${slug}`).toBe(true);
     }
   });

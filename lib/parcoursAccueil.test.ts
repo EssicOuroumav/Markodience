@@ -11,7 +11,7 @@ describe("parcours « Par où commencer » de l'accueil", () => {
     const p = startPath({ brandId: "b1", presented: false, done: {}, locked: none });
     expect(p.steps.map((s) => s.title)).toEqual(["Présenter la marque", "Ma marque", "Cibles", "Audit de l'existant", "Piliers de contenu", "Ligne éditoriale", "Calendrier", "Performance"]);
     expect(p.steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(p.steps.map((s) => s.href)).toEqual(["/dashboard/brands/b1", "/dashboard/identity", "/dashboard/personas", "/dashboard/audit", "/dashboard/pillars", "/dashboard/editorial", "/dashboard/posts", "/dashboard/kpi"]);
+    expect(p.steps.map((s) => s.href)).toEqual(["/dashboard/brands/b1", "/dashboard/identity", "/dashboard/brand#cibles", "/dashboard/audit", "/dashboard/pillars", "/dashboard/editorial", "/dashboard/posts", "/dashboard/kpi"]);
     for (const s of p.steps) expect(s.why.length).toBeGreaterThan(10);
   });
 
