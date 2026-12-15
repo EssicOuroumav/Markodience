@@ -21,5 +21,5 @@ export default async function PostsPage() {
     return { id: e.id, channel: line?.channel ?? "", week: e.week_number ?? 1, theme: e.theme ?? "" };
   });
   const channels = [...new Set([...(lines ?? []).map((l) => l.channel ?? ""), ...((posts ?? []).map((p) => p.channel ?? ""))].filter(Boolean))];
-  return <CalendarTab key={active.id} brandId={active.id} weeks={weeks} initialPosts={(posts as Post[]) ?? []} channels={channels} pillars={(pillarRows ?? []).map((p) => p.name ?? "").filter(Boolean)} />;
+  return <CalendarTab key={active.id} brandId={active.id} brandName={active.name} weeks={weeks} initialPosts={(posts as Post[]) ?? []} channels={channels} pillars={(pillarRows ?? []).map((p) => p.name ?? "").filter(Boolean)} />;
 }
