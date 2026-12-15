@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildDocPdf } from "./assistantPdf";
+import { buildKpiPdf } from "./kpiPdf";
 
 /** Versions minimales corrigées (avis npm du 2026-12-15). Le fichier de verrouillage ne doit plus contenir de version vulnérable. */
 const lock = JSON.parse(readFileSync(join(process.cwd(), "package-lock.json"), "utf8")) as {
@@ -35,6 +37,24 @@ describe("dépendances : aucune version signalée par npm audit", () => {
     const versions = Object.entries(lock.packages)
       .filter(([k]) => k.endsWith("/node_modules/next") || k === "node_modules/next")
       .map(([, p]) => p.version);
+    expect(versions.length).toBeGreaterThan(0);
     expect(new Set(versions).size).toBe(1);
+  });
+
+  it("l'export PDF d'un dossier stratégique produit un fichier non vide", () => {
+    const doc = buildDocPdf({
+      brandName: "Marque test",
+      kind: "Dossier stratégique",
+      title: "Dossier",
+      summary: "Résumé",
+      sections: [{ heading: "Section", body: "Texte du dossier. ".repeat(40) }],
+      actions: ["Une action"],
+    });
+    expect(doc.output("arraybuffer").byteLength).toBeGreaterThan(2000);
+  });
+
+  it("l'export PDF d'un rapport d'indicateurs produit un fichier non vide", () => {
+    const doc = buildKpiPdf({ brandName: "Marque test", month: "2026-10-01", data: { definitions: [], values: {} } as never });
+    expect(doc.output("arraybuffer").byteLength).toBeGreaterThan(1000);
   });
 });
