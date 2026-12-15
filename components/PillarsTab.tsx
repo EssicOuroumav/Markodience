@@ -6,7 +6,6 @@ import { useState } from "react";
 import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { createClient } from "@/lib/supabase/client";
-import type { ChainRow, MethodStep } from "@/lib/strategy/evaluate";
 import { PRIORITIES, PRIORITY_LABEL, type Diagnostic, type Priority } from "@/lib/strategy/schemas";
 import { notifyProgress } from "@/lib/progressEvents";
 import EditableText from "./EditableText";
@@ -25,7 +24,7 @@ const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const SEGMENT = ["bg-accent", "bg-accent-light", "bg-success", "bg-warning", "bg-ink/70", "bg-black/25", "bg-accent/50"];
 
 export default function PillarsTab({ brandId, initial, objectives, personas, diagnostic: initialDiag, ideaCounts: initialCounts }: {
-  brandId: string; initial: Pillar[]; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; steps: MethodStep[]; chain: ChainRow[]; ideaCounts: Record<string, { total: number; kept: number }>;
+  brandId: string; initial: Pillar[]; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; ideaCounts: Record<string, { total: number; kept: number }>;
 }) {
   const supabase = createClient();
   const ai = useAiAvailable();
@@ -131,7 +130,7 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
                   return (
                     <tbody key={p.id} className="border-b hairline align-top last:border-b-0">
                       <tr>
-                        <td className="px-3 py-2"><span className="flex items-center gap-2"><span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${SEGMENT[i % SEGMENT.length]}`} /><EditableText label="Nom du pilier" className="font-semibold" value={p.name ?? ""} onSave={(v) => patch(p.id, { name: v })} /></span></td>
+                        <td className="px-3 py-2"><span className="flex items-center gap-2"><span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${SEGMENT[i % SEGMENT.length]}`} /><EditableText label={`Nom du pilier ${i + 1}`} className="font-semibold" value={p.name ?? ""} onSave={(v) => patch(p.id, { name: v })} /></span></td>
                         <td className="px-3 py-2"><label className="flex items-center gap-1"><input type="number" min={0} max={100} aria-label={`Part de ${p.name}`} className="input !w-[68px] !py-1 text-center" value={p.pct ?? 0} onChange={(e) => { setPctNote(null); setPillars((ps) => ps.map((x) => (x.id === p.id ? { ...x, pct: Number(e.target.value) } : x))); }} onBlur={(e) => { const c = clampPct(e.target.value); setPctNote(c.message ? `${p.name || "Ce pilier"} : ${c.message}` : null); patch(p.id, { pct: c.value }); }} /> %</label></td>
                         <td className="px-3 py-2">
                           <select aria-label={`Objectif de ${p.name}`} className="input !py-1 text-[14px]" value={p.objective ?? ""} onChange={(e) => patch(p.id, { objective: e.target.value || null })}>

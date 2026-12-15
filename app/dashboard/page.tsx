@@ -4,6 +4,7 @@ import { ArrowRight, Pencil, Sparkles } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import ScoreRing from "@/components/ScoreRing";
 import { getDashboardContext } from "@/lib/brand";
+import { hasBrandInfo } from "@/lib/brandInfo";
 import { dateLabel, monthLabel } from "@/lib/kpi";
 import { getOverview } from "@/lib/overview";
 import { getBrandProgress } from "@/lib/progress";
@@ -36,6 +37,13 @@ export default async function DashboardHome() {
           <div className="min-w-0 flex-1">
             <p className="text-[18px] font-semibold leading-tight">{active.name} <span className="caption font-normal">· {active.sector ?? "Secteur non renseigné"}</span></p>
             {intro ? <p className="mt-1 line-clamp-2 max-w-3xl text-[15px] text-ink-secondary">{intro}</p> : <Link href={`/dashboard/brands/${active.id}`} className="mt-1 inline-block text-[14px] text-accent">Présentez la marque en deux phrases →</Link>}
+            {hasBrandInfo(info) && (
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
+                {info.website && <a href={info.website} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Site web</a>}
+                {Object.entries(info.socials).map(([n, url]) => <a key={n} href={url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{n}</a>)}
+                {info.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{l.label}</a>)}
+              </p>
+            )}
           </div>
           <ScoreRing value={percent} size={64} stroke={7} label={`Stratégie complète à ${percent} %`} />
           <div className="flex flex-wrap gap-2">
