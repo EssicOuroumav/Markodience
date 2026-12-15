@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { exportPosts, postsToCsv, postsToIcs, CSV_HEADER } from "./calendarExport";
+import { exportPosts, filterPosts, postsToCsv, postsToIcs, CSV_HEADER } from "./calendarExport";
 
 type P = Parameters<typeof postsToCsv>[0][number];
 const post = (o: Partial<P>): P => ({ id: "x", scheduled_date: "2027-03-01", channel: "Instagram", pillar: "Conseils", format: "Reel", idea: "Idée", hook: "Accroche", caption: "Légende", status: "brouillon", ...o });
@@ -85,6 +85,23 @@ describe("export ICS", () => {
 describe("export : filtre et refus", () => {
   it("calendrier vide : refusé avec « Aucune publication à exporter »", () => {
     expect(exportPosts([], "csv", "M")).toEqual({ ok: false, error: "Aucune publication à exporter" });
+  });
+  it("filtre Instagram : seules les publications Instagram sont exportées", () => {
+    const shown = filterPosts(three, { channel: "Instagram", status: "all", pillar: "" });
+    expect(shown.map((p) => p.id)).toEqual(["1", "3"]);
+    const r = exportPosts(shown, "csv", "M");
+    if (!r.ok) throw new Error(r.error);
+    const rows = parseCsv(r.content.replace(/^\uFEFF/, ""));
+    expect(rows.slice(1).every((x) => x[1] === "Instagram")).toBe(true);
+    expect(rows).toHaveLength(3);
+  });
+  it("agenda : publications toutes sans date refusées avec un message", () => {
+    expect(exportPosts([post({ scheduled_date: null })], "ics", "M")).toMatchObject({ ok: false });
+  });
+  it("tabulation ou retour chariot en début de cellule : apostrophe aussi", () => {
+    const rows = parseCsv(postsToCsv([post({ idea: "\t=1", hook: "\r=2" })]).replace(/^\uFEFF/, ""));
+    expect(rows[1][4].startsWith("'")).toBe(true);
+    expect(rows[1][5].startsWith("'")).toBe(true);
   });
   it("le bouton exporte les publications filtrées de l'écran", () => {
     const src = readFileSync(join(process.cwd(), "components", "CalendarTab.tsx"), "utf8");

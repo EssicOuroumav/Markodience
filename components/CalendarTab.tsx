@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, useAiAvailable } from "./AiAvailability";
-import { exportPosts } from "@/lib/calendarExport";
+import { exportPosts, filterPosts } from "@/lib/calendarExport";
 import { createClient } from "@/lib/supabase/client";
 import { DOT_CLS, POST_STATUSES, POST_STATUS_LABEL, STATUS_CLS, dayTitle, groupByDate, monthGrid, monthTitle, postTitle, toIso, type Post, type PostStatus } from "@/lib/posts";
 import { notifyProgress } from "@/lib/progressEvents";
@@ -58,13 +58,14 @@ export default function CalendarTab({ brandId, brandName = "", weeks, initialPos
   const [limit, setLimit] = useState(LIST_STEP);
   const [dragId, setDragId] = useState<string | null>(null);
 
-  const filtered = useMemo(() => posts.filter((p) => (!channel || p.channel === channel) && (statusFilter === "all" || p.status === statusFilter) && (!pillar || p.pillar === pillar)), [posts, channel, statusFilter, pillar]);
+  const filtered = useMemo(() => filterPosts(posts, { channel, status: statusFilter, pillar }), [posts, channel, statusFilter, pillar]);
   const byDay = useMemo(() => groupByDate(filtered), [filtered]);
   const sorted = useMemo(() => filtered.slice().sort((a, b) => (a.scheduled_date ?? "9").localeCompare(b.scheduled_date ?? "9")), [filtered]);
   const grid = monthGrid(cursor.y, cursor.m);
   const monthPrefix = `${cursor.y}-${String(cursor.m + 1).padStart(2, "0")}`;
   const [exportMsg, setExportMsg] = useState<string | null>(null);
-  function download(kind: "csv" | "ics") {
+  function download(kind: "csv" | "ics", menu?: HTMLDetailsElement | null) {
+    if (menu) menu.open = false;
     const r = exportPosts(sorted, kind, brandName);
     if (!r.ok) return setExportMsg(r.error);
     setExportMsg(null);
@@ -73,7 +74,7 @@ export default function CalendarTab({ brandId, brandName = "", weeks, initialPos
     a.href = url;
     a.download = `publications-${(brandName || "marque").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "marque"}.${r.ext}`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const counts = useMemo(() => Object.fromEntries(POST_STATUSES.map((s) => [s, posts.filter((p) => p.status === s).length])) as Record<PostStatus, number>, [posts]);
   const open = posts.find((p) => p.id === openId) ?? null;
@@ -158,8 +159,8 @@ export default function CalendarTab({ brandId, brandName = "", weeks, initialPos
         <details className="relative">
           <summary className="btn-secondary cursor-pointer list-none">Exporter</summary>
           <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl bg-white p-2 shadow-card-hover">
-            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={() => download("csv")}>Tableur (CSV)<span className="caption block">Excel, Buffer, Meta Business Suite</span></button>
-            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={() => download("ics")}>Agenda (ICS)<span className="caption block">Google Agenda, Outlook, Calendrier</span></button>
+            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("csv", e.currentTarget.closest("details"))}>Tableur (CSV)<span className="caption block">Excel, Buffer, Meta Business Suite</span></button>
+            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("ics", e.currentTarget.closest("details"))}>Agenda (ICS)<span className="caption block">Google Agenda, Outlook, Calendrier</span></button>
             <p className="caption px-3 pb-1 pt-2">Seules les publications affichées (filtres en cours) sont exportées.</p>
           </div>
         </details>

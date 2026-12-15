@@ -7,7 +7,7 @@ export type ExportPost = { id: string; scheduled_date?: Opt; channel?: Opt; pill
 export const CSV_HEADER = ["date", "réseau", "pilier", "format", "idée", "accroche", "légende", "statut"] as const;
 
 // Une cellule qui commence par =, +, - ou @ serait lue comme une formule par un tableur.
-const safe = (v: string) => (/^[=+\-@]/.test(v) ? `'${v}` : v);
+const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 const cell = (v: string | null | undefined) => {
   const s = safe(v ?? "");
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -53,7 +53,13 @@ export function postsToIcs(posts: ExportPost[], brandName: string, now = new Dat
 
 export function exportPosts(posts: ExportPost[], kind: "csv" | "ics", brandName: string): { ok: true; content: string; mime: string; ext: string } | { ok: false; error: string } {
   if (posts.length === 0) return { ok: false, error: "Aucune publication à exporter" };
+  if (kind === "ics" && !posts.some((p) => p.scheduled_date && /^\d{4}-\d{2}-\d{2}$/.test(p.scheduled_date))) return { ok: false, error: "Aucune publication datée à exporter dans l'agenda" };
   return kind === "csv"
     ? { ok: true, content: postsToCsv(posts), mime: "text/csv;charset=utf-8", ext: "csv" }
     : { ok: true, content: postsToIcs(posts, brandName), mime: "text/calendar;charset=utf-8", ext: "ics" };
+}
+
+/** Filtres de l'écran Calendrier (réseau, statut, pilier) : ce qui est affiché est ce qui est exporté. */
+export function filterPosts<T extends { channel?: Opt; status: string; pillar?: Opt }>(posts: T[], f: { channel: string; status: string; pillar: string }): T[] {
+  return posts.filter((p) => (!f.channel || p.channel === f.channel) && (f.status === "all" || p.status === f.status) && (!f.pillar || p.pillar === f.pillar));
 }
