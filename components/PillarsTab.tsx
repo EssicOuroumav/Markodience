@@ -11,6 +11,7 @@ import { notifyProgress } from "@/lib/progressEvents";
 import EditableText from "./EditableText";
 import EmptyState from "./EmptyState";
 import GenerateError from "./GenerateError";
+import { clampPct, createPillar } from "@/lib/manualEntry";
 import PageHeader from "./PageHeader";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -66,8 +67,8 @@ function Chain({ rows }: { rows: ChainRow[] }) {
   );
 }
 
-export default function PillarsTab({ brandId, initial, hasIdentity, objectives, personas, diagnostic: initialDiag, steps, chain, ideaCounts: initialCounts }: {
-  brandId: string; initial: Pillar[]; hasIdentity: boolean; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; steps: MethodStep[]; chain: ChainRow[]; ideaCounts: Record<string, { total: number; kept: number }>;
+export default function PillarsTab({ brandId, initial, objectives, personas, diagnostic: initialDiag, steps, chain, ideaCounts: initialCounts }: {
+  brandId: string; initial: Pillar[]; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; steps: MethodStep[]; chain: ChainRow[]; ideaCounts: Record<string, { total: number; kept: number }>;
 }) {
   const supabase = createClient();
   const [pillars, setPillars] = useState<Pillar[]>(initial);
@@ -78,6 +79,7 @@ export default function PillarsTab({ brandId, initial, hasIdentity, objectives, 
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
+  const [pctNote, setPctNote] = useState<string | null>(null);
   const personaIds = useMemo(() => new Set(personas.map((p) => p.id)), [personas]);
   const total = pillars.reduce((n, p) => n + (p.pct ?? 0), 0);
 
@@ -123,9 +125,12 @@ export default function PillarsTab({ brandId, initial, hasIdentity, objectives, 
 
   async function add() {
     setSave("saving");
-    const { data, error: err } = await supabase.from("content_pillars").insert({ brand_profile_id: brandId, name: "Nouveau pilier", description: "", examples: [], pct: 0, status: "hypothese" }).select(COLUMNS).single();
-    if (err || !data) return setSave("error");
-    setPillars((ps) => [...ps, data as Pillar]);
+    const r = await createPillar<Pillar>(supabase, brandId, "Nouveau pilier", 0, COLUMNS);
+    if (!r.ok) {
+      setError(r.error);
+      return setSave("error");
+    }
+    setPillars((ps) => [...ps, r.pillar]);
     setSave("saved");
   }
 
@@ -136,17 +141,6 @@ export default function PillarsTab({ brandId, initial, hasIdentity, objectives, 
     if (err) return setSave("error");
     setPillars((ps) => ps.filter((p) => p.id !== id));
     setSave("saved");
-  }
-
-  if (!hasIdentity) {
-    return (
-      <section>
-        <PageHeader tab="pillars" />
-        <EmptyState illustration="pillars" title="Commencez par votre identité de marque" text="Les piliers de contenu s'appuient sur votre positionnement et vos objectifs : définissez d'abord l'identité.">
-          <Link href="/dashboard/identity" className="btn-primary">Aller à l&apos;identité de marque</Link>
-        </EmptyState>
-      </section>
-    );
   }
 
   const briefOpen = pillars.length === 0;
@@ -168,6 +162,7 @@ export default function PillarsTab({ brandId, initial, hasIdentity, objectives, 
         <button type="button" className="btn-primary mt-4" onClick={build} disabled={loading !== null}><Sparkles size={16} />{loading === "build" ? "Analyse en cours…" : pillars.length ? "Refaire l'analyse et les piliers" : "Analyser mon brief et construire les piliers"}</button>
       </details>
       {error && <GenerateError message={error} onRetry={() => setError(null)} />}
+      {pctNote && <p role="status" className="caption text-warning">{pctNote}</p>}
 
       {diagnostic && (
         <article className="card-flat border border-accent/20 bg-accent-soft/40">
@@ -203,7 +198,7 @@ export default function PillarsTab({ brandId, initial, hasIdentity, objectives, 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="num inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-[13px] font-semibold text-accent">{String(i + 1).padStart(2, "0")}</span>
                     <div className="flex items-center gap-2">
-                      <label className="flex items-center gap-1 text-[13px] text-ink-secondary">Part <input type="number" min={0} max={100} aria-label={`Part de ${p.name}`} className="input !w-[68px] !py-1 text-center" value={p.pct ?? 0} onChange={(e) => setPillars((ps) => ps.map((x) => (x.id === p.id ? { ...x, pct: Number(e.target.value) } : x)))} onBlur={(e) => patch(p.id, { pct: Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))) })} /> %</label>
+                      <label className="flex items-center gap-1 text-[13px] text-ink-secondary">Part <input type="number" min={0} max={100} aria-label={`Part de ${p.name}`} className="input !w-[68px] !py-1 text-center" value={p.pct ?? 0} onChange={(e) => { setPctNote(null); setPillars((ps) => ps.map((x) => (x.id === p.id ? { ...x, pct: Number(e.target.value) } : x))); }} onBlur={(e) => { const c = clampPct(e.target.value); setPctNote(c.message ? `${p.name || "Ce pilier"} : ${c.message}` : null); patch(p.id, { pct: c.value }); }} /> %</label>
                       <button type="button" aria-pressed={p.status === "valide"} onClick={() => patch(p.id, { status: p.status === "valide" ? "hypothese" : "valide" })} className={`rounded-pill px-3 py-1 text-[12px] font-semibold ${p.status === "valide" ? "bg-success/20 text-ink" : "bg-black/[0.06] text-ink-secondary"}`}>{p.status === "valide" ? "Validé" : "Hypothèse"}</button>
                     </div>
                   </div>

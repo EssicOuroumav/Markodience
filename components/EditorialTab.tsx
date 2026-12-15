@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { addDays } from "@/lib/posts";
 import { periodRange, type EntryStatus, type PeriodMonths } from "@/lib/editorial";
+import { createWeek } from "@/lib/manualEntry";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
@@ -43,7 +43,6 @@ export default function EditorialTab({
   brandId,
   initialLines,
   initialEntries,
-  hasPillars,
   profiles = {},
   initialRows = [],
   pillarRoles = {},
@@ -51,7 +50,6 @@ export default function EditorialTab({
   brandId: string;
   initialLines: Line[];
   initialEntries: Entry[];
-  hasPillars: boolean;
   profiles?: Record<string, NetworkStage>;
   initialRows?: LineRow[];
   pillarRoles?: Record<string, string>;
@@ -69,6 +67,9 @@ export default function EditorialTab({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
+  const [weekDate, setWeekDate] = useState("");
+  const [weekTheme, setWeekTheme] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -147,6 +148,24 @@ export default function EditorialTab({
     setMenuOpen(false);
   }
 
+  async function addWeek() {
+    if (!active) return;
+    setError(null);
+    setNotice(null);
+    setSave("saving");
+    const r = await createWeek<Entry>(supabase, active, lineEntries.map((e) => e.week_number ?? 0), weekDate, weekTheme, ENTRY_COLUMNS);
+    if (!r.ok) {
+      setSave(r.error.includes("palier") ? "error" : "idle");
+      return setError(r.error);
+    }
+    setEntries((es) => [...es, r.entry]);
+    if (r.newPeriodEnd) setLines((ls) => ls.map((l) => (l.id === active.id ? { ...l, period_end: r.newPeriodEnd } : l)));
+    setNotice(r.warning ?? r.note);
+    setWeekDate("");
+    setWeekTheme("");
+    setSave("saved");
+  }
+
   async function generateLine() {
     if (!active) return;
     setBusy("line");
@@ -178,17 +197,6 @@ export default function EditorialTab({
     setSave("saving");
     const { error: err } = await supabase.from("editorial_entries").update(patch).eq("id", id);
     setSave(err ? "error" : "saved");
-  }
-
-  if (!hasPillars) {
-    return (
-      <section>
-        <PageHeader tab="editorial" />
-        <EmptyState illustration="calendar" title="Il vous faut d’abord des piliers de contenu" text="La ligne éditoriale répartit vos piliers sur les semaines : générez-les pour commencer.">
-          <Link href="/dashboard/pillars" className="btn-primary">Aller aux piliers de contenu</Link>
-        </EmptyState>
-      </section>
-    );
   }
 
   return (
@@ -258,19 +266,34 @@ export default function EditorialTab({
 
       {lines.length === 0 && !adding && (
         <div className="mt-6">
-          <EmptyState illustration="calendar" title="Ajoutez votre premier canal" text="Facebook, Instagram, TikTok… Chaque canal a sa propre ligne éditoriale, générée à partir de vos piliers.">
+          <EmptyState illustration="calendar" title="Ajoutez votre premier canal" text="Facebook, Instagram, TikTok… Chaque canal a sa propre ligne éditoriale, saisie à la main ou générée avec l'IA (option).">
             <button type="button" className="btn-primary" onClick={() => setAdding(true)}>+ Ajouter un canal</button>
           </EmptyState>
         </div>
       )}
 
+      {notice && <p role="status" className="caption mt-3 text-warning">{notice}</p>}
       {error && <GenerateError message={error} onRetry={active && lineEntries.length === 0 ? generateLine : () => setError(null)} />}
+
+      {active && !adding && (
+        <form className="card-flat mt-6 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void addWeek(); }}>
+          <div>
+            <label className="label" htmlFor="week-date">Début de la semaine</label>
+            <input id="week-date" type="date" className="input" value={weekDate} onChange={(e) => setWeekDate(e.target.value)} />
+          </div>
+          <div className="min-w-[200px] flex-1">
+            <label className="label" htmlFor="week-theme">Thème <span className="font-normal text-ink-secondary">(facultatif)</span></label>
+            <input id="week-theme" className="input" maxLength={160} value={weekTheme} onChange={(e) => setWeekTheme(e.target.value)} />
+          </div>
+          <button type="submit" className="btn-secondary">Ajouter une semaine</button>
+        </form>
+      )}
 
       {active && lineEntries.length === 0 && !adding && (
         <div className="mt-6">
-          <EmptyState illustration="calendar" title={`Aucune semaine planifiée pour ${active.channel}`} text={`Période du ${active.period_start} au ${active.period_end}. Vos piliers seront répartis en rotation sur chaque semaine.`}>
+          <EmptyState illustration="calendar" title={`Aucune semaine planifiée pour ${active.channel}`} text={`Période du ${active.period_start} au ${active.period_end}. Ajoutez les semaines à la main ci-dessus, ou générez la ligne avec l'IA (option).`}>
             <button type="button" className="btn-primary" onClick={generateLine} disabled={busy === "line"}>
-              {busy === "line" ? "Génération en cours…" : "Générer la ligne éditoriale"}
+              {busy === "line" ? "Génération en cours…" : "Générer avec l'IA (option)"}
             </button>
           </EmptyState>
         </div>
