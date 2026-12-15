@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildBrandGuidePdf } from "./brandGuidePdf";
-import { buildKpiPdf } from "./kpiPdf";
+import { buildKpiPdf, type KpiPdfInput } from "./kpiPdf";
 import { fitLogo, loadLogoForPdf } from "./pdfLogo";
 
 // Image PNG 1 × 1 (rouge) et JPEG minimal valide.
@@ -24,13 +24,13 @@ describe("logo de la marque dans les PDF", () => {
     const base = { brandName: "Civ'Art", color: "#6b21a8", identity: null, exportDate: "2026-12-15" };
     const withLogo = pdfString(buildBrandGuidePdf({ ...base, logo: PNG }));
     const without = pdfString(buildBrandGuidePdf(base));
-    expect(images(withLogo)).toBe(1);
+    expect(images(withLogo)).toBeGreaterThan(0); // l'image et, pour un PNG transparent, son masque
     expect(images(without)).toBe(0);
   });
 
   it("rapport de performance : avec un logo, l'image est présente ; sans logo, aucune image", () => {
-    const base = { brandName: "Civ'Art", month: "2026-11", data: {}, exportDate: "2026-12-15", color: "#6b21a8" };
-    expect(images(pdfString(buildKpiPdf({ ...base, logo: PNG })))).toBe(1);
+    const base = { brandName: "Civ'Art", month: "2026-11", data: {} as KpiPdfInput["data"], exportDate: "2026-12-15", color: "#6b21a8" };
+    expect(images(pdfString(buildKpiPdf({ ...base, logo: PNG })))).toBeGreaterThan(0);
     expect(images(pdfString(buildKpiPdf(base)))).toBe(0);
   });
 
@@ -38,7 +38,7 @@ describe("logo de la marque dans les PDF", () => {
     const bad = "data:image/png;base64,AAAA";
     expect(() => buildBrandGuidePdf({ brandName: "X", color: null, identity: null, logo: bad })).not.toThrow();
     expect(images(pdfString(buildBrandGuidePdf({ brandName: "X", color: null, identity: null, logo: bad })))).toBe(0);
-    expect(() => buildKpiPdf({ brandName: "X", month: "2026-11", data: {}, logo: bad })).not.toThrow();
+    expect(() => buildKpiPdf({ brandName: "X", month: "2026-11", data: {} as KpiPdfInput["data"], logo: bad })).not.toThrow();
   });
 
   it("chargement du logo : sans adresse ou si l'adresse répond en erreur, rien n'est renvoyé et rien ne plante", async () => {

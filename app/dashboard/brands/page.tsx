@@ -25,7 +25,7 @@ export default async function BrandsPage() {
         </div>
         <p className="max-w-sm text-[14px] text-ink-secondary">{owner ? "En tant que propriétaire, vous n'avez aucune limite de marques." : `Palier ${PLANS[plan].label} : ${canAdd ? "vous pouvez encore ajouter des marques." : "limite atteinte."} ${canAdd ? "" : next}`}</p>
       </div>
-      {hasFeature(plan, "multi_export") && profiles.length > 0 && <MultiExport brands={profiles.map((p) => ({ id: p.id, name: p.name, primary_color: p.primary_color }))} footer={footerBrand(plan, user.user_metadata)} />}
+      {hasFeature(plan, "multi_export") && profiles.length > 0 && <MultiExport brands={profiles.map((p) => ({ id: p.id, name: p.name, primary_color: p.primary_color, logo_url: p.logo_url }))} footer={footerBrand(plan, user.user_metadata)} />}
       <BrandsList profiles={profiles} activeId={active.id} canAdd={canAdd} limitText={team ? `Les marques de l'équipe sont créées et supprimées par ${team.ownerEmail}.` : next} userId={user.id} />
     </div>
   );
