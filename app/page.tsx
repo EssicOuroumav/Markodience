@@ -7,11 +7,12 @@ import { PersonaAspirant, PersonaConfirmed, PersonaTeam } from "@/components/peo
 import { PHOTOS } from "@/lib/photos";
 import Reveal from "@/components/Reveal";
 import SiteFooter from "@/components/SiteFooter";
+import PlanEmblem from "@/components/PlanEmblem";
 import { ILLUSTRATIONS, type IllustrationName } from "@/components/illustrations";
 import FaqSection from "@/components/FaqSection";
 import { faqJsonLd } from "@/lib/faq";
 import { PLANS } from "@/lib/plans";
-import { BRAND_LINE, DISCOUNT_LINE, FEATURES, PLAN_BULLETS, priceLine } from "@/lib/offer";
+import { BRAND_LINE, DISCOUNT_LINE, FEATURES, PLAN_BULLETS, planButtonClass, planCardClass, priceLine } from "@/lib/offer";
 import { createClient } from "@/lib/supabase/server";
 
 const LINKS = [
@@ -235,16 +236,17 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
                 const p = PLANS[id];
                 const featured = id === "pro";
                 return (
-                  <Reveal as="article" key={id} delay={i * 110} className={`relative flex flex-col rounded-[28px] p-8 ${featured ? "bg-night text-white shadow-pop md:-my-4" : "card-flat"}`}>
-                    {featured && <span className="absolute -top-3 left-8 rounded-pill bg-accent px-3 py-1 text-[12px] font-semibold text-white">Recommandé</span>}
+                  <Reveal as="article" key={id} delay={i * 110} className={`${planCardClass(id)} p-8 ${featured ? "md:-my-4" : ""}`}>
+                    {featured && <span className="absolute -top-3 left-8 rounded-pill bg-white px-3 py-1 text-[12px] font-semibold text-accent shadow-sm ring-2 ring-accent">Recommandé</span>}
+                    <PlanEmblem id={id} />
                     <h3 className="text-[22px]">{p.label}</h3>
                     <p className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.02em]">{priceLine(id)}</p>
                     <ul className="mt-7 flex-1 space-y-3">
                       {PLAN_BULLETS[id].map((b) => (
-                        <li key={b} className="flex items-start gap-2.5 text-[16px]"><Check size={18} strokeWidth={2.6} className={`mt-0.5 shrink-0 ${featured ? "text-[#7cb8ff]" : "text-accent"}`} />{b}</li>
+                        <li key={b} className="flex items-start gap-2.5 text-[16px]"><Check size={18} strokeWidth={2.6} className={`mt-0.5 shrink-0 ${featured ? "text-white/85" : "text-accent"}`} />{b}</li>
                       ))}
                     </ul>
-                    <Link href={signedIn ? "/dashboard/upgrade" : "/signup"} className={`mt-8 ${featured ? "btn-primary w-full" : "btn-secondary !rounded-pill w-full !py-3 !text-[16px]"}`}>
+                    <Link href={signedIn ? "/dashboard/upgrade" : "/signup"} className={`mt-8 ${planButtonClass(id)}`}>
                       {signedIn ? (id === "gratuit" ? "Mon espace" : `Choisir ${p.label}`) : id === "gratuit" ? "Commencer gratuitement" : `Choisir ${p.label}`}
                     </Link>
                   </Reveal>
