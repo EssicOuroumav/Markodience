@@ -61,4 +61,11 @@ describe("offre publique", () => {
     expect(firstCta).toBeGreaterThan(hero);
     expect(firstCta - hero).toBeLessThan(1500);
   });
+
+  it("« Ma marque » est décrite sur l'accueil et sur /tarifs ; la phrase associations et ONG est partagée", () => {
+    for (const f of ["app/page.tsx", "app/tarifs/page.tsx"]) {
+      expect(read(f), f).toContain("{BRAND_LINE}");
+      expect(read(f), f).toContain("{DISCOUNT_LINE}");
+    }
+  });
 });

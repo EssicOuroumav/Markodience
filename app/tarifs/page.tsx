@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PLANS } from "@/lib/plans";
-import { PLAN_BULLETS, priceLine } from "@/lib/offer";
+import { BRAND_LINE, DISCOUNT_LINE, PLAN_BULLETS, priceLine } from "@/lib/offer";
 
 export const metadata: Metadata = {
   title: "Tarifs",
@@ -16,6 +16,7 @@ export default function TarifsPage() {
         <Link href="/" className="text-[15px] font-semibold text-accent">Markodience</Link>
         <h1 className="mt-6 text-[clamp(30px,4vw,44px)] leading-tight tracking-[-0.03em]">Tarifs en francs CFA</h1>
         <p className="mt-3 max-w-2xl text-[17px] text-ink-secondary">Commencez gratuitement. Payez par mobile money ou par carte, au mois, sans engagement : chaque mois payé s&apos;ajoute à la date de fin.</p>
+        <p className="mt-2 max-w-2xl text-[15px] text-ink-secondary">{BRAND_LINE}</p>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {(["gratuit", "pro", "agence"] as const).map((id) => (
             <article key={id} className="card-flat flex flex-col !p-7">
@@ -30,7 +31,7 @@ export default function TarifsPage() {
             </article>
           ))}
         </div>
-        <p className="mt-8 text-[14px] text-ink-secondary">Tarif réduit pour les associations et ONG sur justificatif. Facturation annuelle sur devis pour les structures publiques.</p>
+        <p className="mt-8 text-[14px] text-ink-secondary">{DISCOUNT_LINE}</p>
       </div>
     </main>
   );

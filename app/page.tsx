@@ -11,7 +11,7 @@ import { ILLUSTRATIONS, type IllustrationName } from "@/components/illustrations
 import FaqSection from "@/components/FaqSection";
 import { faqJsonLd } from "@/lib/faq";
 import { PLANS } from "@/lib/plans";
-import { FEATURES, PLAN_BULLETS, priceLine } from "@/lib/offer";
+import { BRAND_LINE, DISCOUNT_LINE, FEATURES, PLAN_BULLETS, priceLine } from "@/lib/offer";
 import { createClient } from "@/lib/supabase/server";
 
 const LINKS = [
@@ -165,6 +165,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
               <h2 className="mt-3 text-[clamp(30px,4vw,44px)] leading-tight tracking-[-0.03em]">Tout ce qu’il faut pour piloter une marque</h2>
               <p className="mt-4 text-[18px] text-ink-secondary">Six écrans qui travaillent ensemble : votre marque nourrit les piliers, puis la ligne éditoriale, puis le calendrier. L’IA est une option, jamais une obligation.</p>
             </Reveal>
+            <p className="mx-auto mt-6 max-w-2xl text-center text-[16px] text-ink-secondary">{BRAND_LINE}</p>
             <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f, i) => {
                 const Art = ILLUSTRATIONS[f.art as IllustrationName];
@@ -250,7 +251,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
                 );
               })}
             </div>
-            <p className="mt-8 text-center text-[14px] text-ink-secondary">Tarif réduit pour les associations et ONG sur justificatif. Facturation annuelle sur devis pour les structures publiques.</p>
+            <p className="mt-8 text-center text-[14px] text-ink-secondary">{DISCOUNT_LINE}</p>
           </div>
         </section>
 

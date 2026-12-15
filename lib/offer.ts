@@ -12,6 +12,10 @@ export const FEATURES = [
   { slug: "audit", art: "audit", title: "Audit", text: "Une note sur 100 pour votre présence en ligne, à la main avec une grille de 8 critères ou avec l'IA." },
 ] as const;
 
+/** « Ma marque » : la fiche de chaque marque, socle des six outils. */
+export const BRAND_LINE = "Ma marque réunit l'identité, la charte et la tonalité de chaque marque : elle nourrit les six outils.";
+export const DISCOUNT_LINE = "Tarif réduit pour les associations et ONG sur justificatif. Facturation annuelle sur devis pour les structures publiques.";
+
 export const PLAN_BULLETS: Record<PlanId, string[]> = {
   gratuit: ["1 marque", "Identité, piliers, tonalité", "Exports avec filigrane"],
   pro: ["Jusqu'à 3 marques", "Ligne éditoriale, calendrier, stratégie organique, performance, audit", "Import de plan, export du calendrier (tableur, agenda)", "Exports sans filigrane"],
