@@ -160,7 +160,7 @@ export default function CalendarTab({ brandId, brandName = "", weeks, initialPos
         <details className="relative">
           <summary className="btn-secondary cursor-pointer list-none">Exporter</summary>
           <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl bg-white p-2 shadow-card-hover">
-            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("csv", e.currentTarget.closest("details"))}>Tableur (CSV)<span className="caption block">Excel, Google Sheets, Buffer</span></button>
+            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("csv", e.currentTarget.closest("details"))}>Tableur (CSV)<span className="caption block">Excel, Google Sheets</span></button>
             <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("ics", e.currentTarget.closest("details"))}>Agenda (ICS)<span className="caption block">Google Agenda, Outlook, Calendrier</span></button>
             <p className="caption px-3 pb-1 pt-2">Seules les publications affichées (filtres en cours) sont exportées.</p>
           </div>
