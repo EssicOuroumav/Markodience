@@ -25,3 +25,21 @@ const MESSAGES: [string, string][] = [
 export function inviteErrorMessage(dbMessage: string | null | undefined): string {
   return MESSAGES.find(([code]) => (dbMessage ?? "").includes(code))?.[1] ?? "Une erreur est survenue. Réessayez.";
 }
+
+/** Format d'un jeton d'invitation dans l'adresse (tout autre texte est refusé sans rien ouvrir). */
+export const isInviteToken = (t: string | null | undefined) => /^[A-Za-z0-9_-]{20,100}$/.test(t ?? "");
+
+/**
+ * Ce que montrent Mon compte et Mon palier. Un membre d'équipe ne voit ni l'achat, ni l'abonnement,
+ * ni la suppression du compte (il quitte d'abord l'équipe), ni les invitations.
+ */
+export function accountView({ owner, team, plan }: { owner: boolean; team: unknown; plan: string }) {
+  const member = Boolean(team);
+  return {
+    canDelete: !owner && !member,
+    canLeave: member,
+    showTeamPanel: plan === "agence" && !member && !owner,
+    showPricing: !member,
+    showSubscription: !member,
+  };
+}

@@ -54,7 +54,7 @@ export default function TeamPanel({ label, full, members }: { label: string; ful
       {full && <p className="caption mt-3">Toutes vos licences sont utilisées. Ajoutez une licence depuis « Mon palier » pour inviter quelqu&apos;un d&apos;autre.</p>}
       {link && (
         <div className="mt-4 rounded-2xl bg-canvas p-4">
-          <p className="text-[14px]">Lien à usage unique, valable 7 jours :</p>
+          <p className="text-[14px]">Lien à usage unique, valable 7 jours. Tout lien créé avant celui-ci est annulé.</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input readOnly className="input min-w-0 flex-1 text-[13px]" value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Lien d'invitation" />
             <button type="button" className="btn-secondary" onClick={copy}><Copy size={15} />Copier</button>

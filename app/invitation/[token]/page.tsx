@@ -3,13 +3,14 @@ import Link from "next/link";
 import AuthShell from "@/components/AuthShell";
 import AcceptInvite from "@/components/AcceptInvite";
 import { createClient } from "@/lib/supabase/server";
+import { isInviteToken } from "@/lib/team";
 
 export const metadata: Metadata = { title: "Invitation", robots: { index: false } };
 
 /** Lien d'invitation d'équipe : la personne se connecte (ou crée son compte), puis rejoint l'équipe. */
 export default async function InvitationPage(props: { params: Promise<{ token: string }> }) {
   const { token } = await props.params;
-  const valid = /^[A-Za-z0-9_-]{20,100}$/.test(token);
+  const valid = isInviteToken(token);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   return (

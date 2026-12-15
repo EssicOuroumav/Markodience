@@ -251,7 +251,15 @@ security definer
 set search_path = public
 as $$ delete from team_members where owner_id = auth.uid() and member_id = p_member; $$;
 
+-- Le membre quitte l'équipe (il peut ensuite supprimer son propre compte).
+create or replace function public.leave_team()
+returns void
+language sql
+security definer
+set search_path = public
+as $$ delete from team_members where member_id = auth.uid(); $$;
+
 revoke all on function public.my_team(), public.team_overview(), public.create_team_invite(text),
-  public.accept_team_invite(text), public.remove_team_member(uuid) from public, anon;
+  public.accept_team_invite(text), public.remove_team_member(uuid), public.leave_team() from public, anon;
 grant execute on function public.my_team(), public.team_overview(), public.create_team_invite(text),
-  public.accept_team_invite(text), public.remove_team_member(uuid) to authenticated;
+  public.accept_team_invite(text), public.remove_team_member(uuid), public.leave_team() to authenticated;

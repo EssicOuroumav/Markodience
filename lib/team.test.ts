@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { addUser, asUser, supabaseDb } from "../tests/pgSupabase";
-import { hashInviteToken, inviteErrorMessage, newInviteToken, seatsUsage } from "./team";
+import { accountView, hashInviteToken, inviteErrorMessage, isInviteToken, newInviteToken, seatsUsage } from "./team";
 
 const OWNER = "00000000-0000-4000-8000-00000000000a";
 const MEMBER = "00000000-0000-4000-8000-00000000000b";
@@ -134,5 +134,52 @@ describe("licences : affichage et liens", () => {
     const account = readFileSync(join(root, "app/dashboard/account/page.tsx"), "utf8");
     expect(account).toMatch(/TeamPanel/);
     expect(readFileSync(join(root, "lib/brand.ts"), "utf8")).toMatch(/my_team/);
+  });
+});
+
+describe("membre : ce qui est montré et ce qui est refusé", () => {
+  it("le lien est valable 7 jours", async () => {
+    await sql("update subscriptions set seats = 5 where user_id = $1", [OWNER]);
+    const { hash } = newInviteToken();
+    await asUser(db, OWNER, "select public.create_team_invite($1)", [hash]);
+    const r = (await sql<{ days: number }>("select round(extract(epoch from expires_at - now()) / 86400) as days from team_invites where token_hash = $1", [hash])).rows[0];
+    expect(Number(r.days)).toBe(7);
+  });
+  it("un membre quitte l'équipe et ne voit plus rien ; un non-membre qui quitte ne change rien", async () => {
+    await accept(OTHER, await invite());
+    expect(await brandsOf(OTHER)).toBe(1);
+    await asUser(db, OTHER, "select public.leave_team()");
+    expect(await brandsOf(OTHER)).toBe(0);
+    await asUser(db, OWNER, "select public.leave_team()");
+    expect(await brandsOf(OWNER)).toBe(1);
+  });
+  it("membre : ni achat, ni abonnement, ni suppression du compte (il quitte d'abord), ni invitations", () => {
+    expect(accountView({ owner: false, team: { ownerEmail: "a@b.c" }, plan: "agence" })).toEqual({ canDelete: false, canLeave: true, showTeamPanel: false, showPricing: false, showSubscription: false });
+    expect(accountView({ owner: false, team: null, plan: "agence" })).toEqual({ canDelete: true, canLeave: false, showTeamPanel: true, showPricing: true, showSubscription: true });
+    expect(accountView({ owner: false, team: null, plan: "pro" }).showTeamPanel).toBe(false);
+  });
+  it("Mon compte et Mon palier appliquent ces règles", () => {
+    const root = process.cwd();
+    const account = readFileSync(join(root, "app/dashboard/account/page.tsx"), "utf8");
+    expect(account).toContain("canDelete={view.canDelete}");
+    expect(account).toContain("canLeave={view.canLeave}");
+    const upgrade = readFileSync(join(root, "app/dashboard/upgrade/page.tsx"), "utf8");
+    expect(upgrade).toMatch(/!view\.showPricing[\s\S]{0,400}PricingCards/);
+  });
+  it("paiement et suppression de compte appelés par un membre : ils n'agissent que sur son propre compte", () => {
+    const root = process.cwd();
+    const checkout = readFileSync(join(root, "app/api/checkout/route.ts"), "utf8");
+    expect(checkout).toContain("user_id: user.id");
+    expect(checkout).not.toMatch(/user_id:\s*z\./);
+    const del = readFileSync(join(root, "app/api/account/delete/route.ts"), "utf8");
+    expect(del).toContain("deleteUser(user.id)");
+    expect(del).toContain('.eq("user_id", user.id)');
+    expect(del).not.toMatch(/user_id:\s*z\./);
+  });
+  it("lien mal formé : refusé sans rien ouvrir", () => {
+    expect(isInviteToken(newInviteToken().token)).toBe(true);
+    for (const t of ["", "court", "../../dashboard", "a".repeat(101), "abc def ghi jkl mno pqr"]) expect(isInviteToken(t), t).toBe(false);
+    const page = readFileSync(join(process.cwd(), "app/invitation/[token]/page.tsx"), "utf8");
+    expect(page).toMatch(/!valid \?[\s\S]{0,200}Invitation invalide ou expirée/);
   });
 });
