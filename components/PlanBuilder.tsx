@@ -283,8 +283,8 @@ export default function PlanBuilder({ brandId, brandName, sector = "", brandStat
             <div className="flex gap-3">
               <button type="button" className="btn-secondary" onClick={() => setPhase("intro")}>Modifier ma description</button>
               <button type="button" className="btn-primary" onClick={build} disabled={busy || !ai} title={ai ? undefined : AI_OFF_TITLE}>{busy ? "Préparation…" : <>Construire mon plan <ArrowRight size={17} /></>}</button>
-              {!ai && <div className="mt-3"><NoAiNotice what="La construction du plan par l'IA n'est pas disponible pour le moment." manual="Importez un plan préparé avec votre propre IA. " /></div>}
             </div>
+            {!ai && <div className="mt-3"><NoAiNotice what="La construction du plan par l'IA n'est pas disponible pour le moment." manual="Importez un plan préparé avec votre propre IA. " /></div>}
           </div>
         </div>
       </section>
