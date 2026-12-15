@@ -1,3 +1,5 @@
+import { ROLES } from "./plan/schemas";
+
 /** Consigne à coller dans une IA de conversation : fiche de la marque + format d'import exact + exemple court. Aucun envoi automatique. */
 
 export const EXAMPLE_START = "=== DEBUT DE L'EXEMPLE ===";
@@ -48,7 +50,7 @@ const clean = (s: string, max: number) =>
     .slice(0, max);
 
 export function buildImportPrompt(b: PromptBrand): string {
-  const list = (xs: string[]) => (xs.length ? xs.map((x) => clean(x, 60)).join(", ") : "aucun pour l'instant");
+  const list = (xs: string[]) => { const k = xs.map((x) => clean(x, 60)).filter(Boolean); return k.length ? k.join(", ") : "aucun pour l'instant"; };
   return `Tu es mon assistant en stratégie de contenu pour les réseaux sociaux. Écris en français, avec vouvoiement, sans emojis.
 
 MA MARQUE
@@ -83,6 +85,8 @@ RÈGLES
 - Les dates sont réelles, au format AAAA-MM-JJ ; la date d'une publication est comprise dans sa semaine (du "debut" au 6e jour suivant).
 - Les semaines d'un même réseau se suivent de 7 jours en 7 jours à partir de la première, sans doublon.
 - Un nom de réseau, de pilier ou de semaine n'apparaît qu'une fois.
+- "role" d'un pilier (facultatif) : l'une de ces valeurs exactes : ${ROLES.join(", ")}.
+- Limites : 12 piliers au plus, 10 réseaux au plus, 12 règles par réseau, 21 jours dans la semaine type, 12 séries par réseau, 40 leviers organiques, 40 indicateurs.
 - Le fichier fait moins de 2 Mo et compte au plus 2000 publications.
 
 EXEMPLE COURT (à adapter à ma marque, ne le recopie pas tel quel)

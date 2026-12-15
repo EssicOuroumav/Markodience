@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildImportPrompt, EXAMPLE_START, EXAMPLE_END } from "./planPrompt";
 import { validatePlanImport } from "./planImport";
+import { ROLES } from "./plan/schemas";
 
 const brand = { name: "Civ'Art", sector: "Médias et divertissement", about: "Studio de design graphique à Abidjan.", channels: ["Instagram", "Facebook"], pillars: ["Avant/Après", "Coulisses"] };
 
@@ -31,6 +32,14 @@ describe("consigne à copier pour une IA de conversation", () => {
     expect(r.ok, JSON.stringify(!r.ok && r.errors)).toBe(true);
   });
 
+  it("donne les rôles permis et les limites du contrôle", () => {
+    for (const r of ROLES) expect(text).toContain(r);
+    for (const n of ["12 piliers", "10 réseaux", "21 jours", "40 leviers", "2 Mo", "2000"]) expect(text).toContain(n);
+  });
+  it("ignore les réseaux ou piliers vides dans les listes", () => {
+    expect(buildImportPrompt({ ...brand, channels: ["", "Instagram"] })).toContain("Réseaux actuels : Instagram\n");
+  });
+
   it("ne contient aucun identifiant, adresse électronique ni clé", () => {
     const withNoise = buildImportPrompt({ ...brand, about: "Contact : test@exemple.com, clé sk-ant-abcdefghijklmnopqrstuvwxyz" });
     expect(withNoise).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
@@ -49,6 +58,8 @@ describe("bouton dans l'écran d'import", () => {
     const src = readFileSync(join(process.cwd(), "components", "ImportPlanPanel.tsx"), "utf8");
     expect(src).toContain("Copier la consigne pour mon IA");
     expect(src).toContain("clipboard");
+    expect(src).toMatch(/writeText\(buildImportPrompt\(/);
+    expect(src).toMatch(/catch[\s\S]*setCopied\("error"\)/);
     expect(src).not.toMatch(/callGenerate|\/api\/generate|lib\/api/);
   });
 });
