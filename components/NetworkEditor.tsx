@@ -14,11 +14,13 @@ export default function NetworkEditor({ brandId, channel, profile, onSaved }: { 
   const [rules, setRules] = useState<Rule[]>(profile?.rules ?? []);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function save() {
     setState("saving");
     setError(null);
     const clean = rules.filter((r) => r.label.trim() && r.text.trim());
+    const dropped = rules.length - clean.length;
     const patch = { frequency: frequency.trim(), format: format.trim(), best_hours: hours.trim(), rules: clean };
     const r = await updateNetworkProfile(createClient(), brandId, channel, patch);
     if (!r.ok) {
@@ -26,6 +28,7 @@ export default function NetworkEditor({ brandId, channel, profile, onSaved }: { 
       return setState("error");
     }
     setRules(clean);
+    setNotice(dropped > 0 ? `${dropped} règle${dropped > 1 ? "s" : ""} sans titre ou sans texte n'${dropped > 1 ? "ont" : "a"} pas été enregistrée${dropped > 1 ? "s" : ""}.` : null);
     setState("saved");
     onSaved({
       network: channel, headline: profile?.headline ?? channel, lead: profile?.lead ?? "", rules_title: profile?.rules_title ?? "Règles", method: profile?.method ?? "",
@@ -55,6 +58,7 @@ export default function NetworkEditor({ brandId, channel, profile, onSaved }: { 
       <div className="mt-4 flex items-center gap-3">
         <button type="button" className="btn-primary" disabled={state === "saving"} onClick={save}>{state === "saving" ? "Enregistrement…" : "Enregistrer la fiche"}</button>
         {state === "saved" && <span role="status" className="caption">Enregistré</span>}
+        {notice && <span role="status" className="caption text-warning">{notice}</span>}
         {error && <span role="alert" className="text-[14px] text-danger">{error}</span>}
       </div>
     </details>

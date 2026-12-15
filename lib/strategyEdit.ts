@@ -8,8 +8,17 @@ export type NetworkPatch = Partial<{ frequency: string; format: string; best_hou
 
 type State = { levers: Lever[]; done: number[] };
 
-export function addLever(levers: Lever[], done: number[], lever: Lever): State {
+/** Nombre maximal de leviers : au-delà, l'écran de lecture refuserait la liste. */
+export const MAX_LEVERS = 40;
+
+export function addLever(levers: Lever[], done: number[], lever: Lever): State & { refused?: string } {
+  if (levers.length >= MAX_LEVERS) return { levers, done, refused: `Vous avez déjà ${MAX_LEVERS} leviers : supprimez-en un avant d'en ajouter.` };
   return { levers: [...levers, lever], done };
+}
+
+/** Dernier garde-fou avant écriture : un titre ou une action vide ferait rejeter toute la liste à la relecture. */
+export function sanitizeLevers(levers: Lever[]): Lever[] {
+  return levers.slice(0, MAX_LEVERS).map((l) => ({ title: l.title.trim() || "Levier", why: l.why ?? "", action: l.action.trim() || "À préciser" }));
 }
 
 export function updateLever(levers: Lever[], index: number, patch: Partial<Lever>): Lever[] {
@@ -39,7 +48,7 @@ const refus = (code: string | undefined, what: string) =>
 
 /** Enregistre les leviers et les cases cochées ; crée la ligne de stratégie d'une marque qui n'a pas de plan. */
 export async function saveOrganic(db: Db, brandId: string, levers: Lever[], done: number[]): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = await db.from("brand_strategy").upsert({ brand_profile_id: brandId, organic: { levers }, organic_done: done }, { onConflict: "brand_profile_id" });
+  const { error } = await db.from("brand_strategy").upsert({ brand_profile_id: brandId, organic: { levers: sanitizeLevers(levers) }, organic_done: done }, { onConflict: "brand_profile_id" });
   return error ? refus(error.code, "La stratégie organique") : { ok: true };
 }
 

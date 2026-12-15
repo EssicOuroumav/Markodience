@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addLever, moveLever, removeLever, saveOrganic, updateLever, updateNetworkProfile, type Lever } from "./strategyEdit";
-import { networkRead } from "./plan/schemas";
+import { addLever, MAX_LEVERS, moveLever, removeLever, saveOrganic, updateLever, updateNetworkProfile, type Lever } from "./strategyEdit";
+import { networkRead, organicRead } from "./plan/schemas";
 import type { Db } from "./manualEntry";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -111,5 +111,24 @@ describe("écrans", () => {
   });
   it("la Ligne éditoriale propose de modifier la fiche d'un réseau", () => {
     expect(readFileSync(join(process.cwd(), "components", "EditorialTab.tsx"), "utf8")).toContain("NetworkEditor");
+  });
+});
+
+describe("garde-fous : jamais d'écriture qui ferait perdre la liste", () => {
+  it("un titre ou une action vide est assaini avant l'écriture, la liste reste lisible", async () => {
+    const { db, rows } = strategyDb();
+    await saveOrganic(db, "B1", [{ title: "", why: "", action: "   " }, L("B")], []);
+    expect(organicRead.safeParse(rows[0].organic).success).toBe(true);
+    expect(rows[0].organic.levers[0].title.length).toBeGreaterThan(0);
+  });
+  it("refuse d'ajouter un levier au-delà de la limite", () => {
+    const pleins = Array.from({ length: MAX_LEVERS }, (_, i) => L(String(i)));
+    const r = addLever(pleins, [], L("de trop"));
+    expect(r.levers).toHaveLength(MAX_LEVERS);
+    expect(r.refused).toMatch(/40/);
+  });
+  it("l'écran restaure l'ancienne valeur plutôt que d'écrire un champ vide", () => {
+    const src = readFileSync(join(process.cwd(), "components", "OrganicTab.tsx"), "utf8");
+    expect(src).toMatch(/saved\.current/);
   });
 });

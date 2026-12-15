@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { addLever, moveLever, removeLever, saveOrganic, updateLever, type Lever } from "@/lib/strategyEdit";
 import PageHeader from "./PageHeader";
@@ -13,29 +13,49 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
   const [done, setDone] = useState<number[]>(initialDone);
   const [save, setSave] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
+  // État courant (jamais périmé) et dernière version enregistrée ; les écritures passent l'une après l'autre.
+  const current = useRef({ levers: initial, done: initialDone });
+  const saved = useRef<Lever[]>(initial);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  async function persist(nextLevers: Lever[], nextDone: number[]) {
+  function persist(nextLevers: Lever[], nextDone: number[]) {
+    current.current = { levers: nextLevers, done: nextDone };
     setLevers(nextLevers);
     setDone(nextDone);
     setSave("saving");
     setError(null);
-    const r = await saveOrganic(createClient(), brandId, nextLevers, nextDone);
-    if (!r.ok) setError(r.error);
-    setSave(r.ok ? "saved" : "error");
+    queue.current = queue.current.then(async () => {
+      const { levers: l, done: d } = current.current; // la dernière version, même si d'autres modifications sont arrivées entre-temps
+      const r = await saveOrganic(createClient(), brandId, l, d);
+      if (r.ok) saved.current = l;
+      else setError(r.error);
+      setSave(r.ok ? "saved" : "error");
+    });
   }
 
-  const toggle = (i: number) => persist(levers, done.includes(i) ? done.filter((x) => x !== i) : [...done, i].sort((a, b) => a - b));
-  const add = () => { const r = addLever(levers, done, { title: "Nouveau levier", why: "", action: "À préciser" }); return persist(r.levers, r.done); };
-  const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; const r = removeLever(levers, done, i); return persist(r.levers, r.done); };
-  const move = (i: number, dir: -1 | 1) => { const r = moveLever(levers, done, i, dir); return persist(r.levers, r.done); };
-  const edit = (i: number, patch: Partial<Lever>) => {
-    // Le titre et l'action ne peuvent pas rester vides : on garde l'ancienne valeur.
-    const clean: Partial<Lever> = { ...patch };
-    if ("title" in clean && !clean.title?.trim()) delete clean.title;
-    if ("action" in clean && !clean.action?.trim()) delete clean.action;
-    return persist(updateLever(levers, i, clean), done);
+  const toggle = (i: number) => { const { levers: l, done: d } = current.current; persist(l, d.includes(i) ? d.filter((x) => x !== i) : [...d, i].sort((a, b) => a - b)); };
+  const add = () => {
+    const { levers: l, done: d } = current.current;
+    const r = addLever(l, d, { title: "Nouveau levier", why: "", action: "À préciser" });
+    if (r.refused) return setError(r.refused);
+    persist(r.levers, r.done);
   };
-  const local = (i: number, patch: Partial<Lever>) => setLevers((ls) => updateLever(ls, i, patch));
+  const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; const { levers: l, done: d } = current.current; const r = removeLever(l, d, i); persist(r.levers, r.done); };
+  const move = (i: number, dir: -1 | 1) => { const { levers: l, done: d } = current.current; const r = moveLever(l, d, i, dir); persist(r.levers, r.done); };
+  const edit = (i: number, patch: Partial<Lever>) => {
+    const { levers: l, done: d } = current.current;
+    const field = Object.keys(patch)[0] as keyof Lever;
+    const value = patch[field] ?? "";
+    // Le titre et l'action ne peuvent pas rester vides : on rend l'ancienne valeur, sans rien écrire.
+    if ((field === "title" || field === "action") && !value.trim()) {
+      const back = updateLever(l, i, { [field]: saved.current[i]?.[field] ?? (field === "title" ? "Levier" : "À préciser") });
+      current.current = { levers: back, done: d };
+      return setLevers(back);
+    }
+    if (l[i] && l[i][field] === value && saved.current[i]?.[field] === value) return; // rien n'a changé
+    persist(updateLever(l, i, patch), d);
+  };
+  const local = (i: number, patch: Partial<Lever>) => { const next = updateLever(current.current.levers, i, patch); current.current = { levers: next, done: current.current.done }; setLevers(next); };
 
   return (
     <section className="rise">
