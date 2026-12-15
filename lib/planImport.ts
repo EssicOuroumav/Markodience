@@ -136,7 +136,11 @@ export function validatePlanImport(input: string | unknown): { ok: true; rows: I
     if (networkNames.has(norm(r.nom))) errors.push({ path: `reseaux[${ri}].nom`, message: `Ce réseau existe déjà dans le fichier (valeur reçue : ${show(r.nom)}).` });
     networkNames.add(norm(r.nom));
     const starts = new Set<string>();
+    const first = r.semaines.map((s) => s.debut).sort()[0];
     r.semaines.forEach((s, si) => {
+      if (first && days(first, s.debut) % 7 !== 0) {
+        errors.push({ path: `reseaux[${ri}].semaines[${si}].debut`, message: `Les semaines doivent commencer à 7 jours d'écart (ou un multiple de 7) de la première, ${first} (valeur reçue : ${show(s.debut)}).` });
+      }
       if (starts.has(s.debut)) errors.push({ path: `reseaux[${ri}].semaines[${si}].debut`, message: `Deux semaines commencent le même jour (valeur reçue : ${show(s.debut)}).` });
       starts.add(s.debut);
       s.publications.forEach((p, pi) => {

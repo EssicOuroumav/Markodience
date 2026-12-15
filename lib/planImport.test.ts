@@ -108,4 +108,21 @@ describe("validatePlanImport : refus nommant le champ et la valeur", () => {
     delete p.marque;
     expect(validatePlanImport(JSON.stringify(p)).ok).toBe(true);
   });
+
+  it("refuse deux semaines qui se chevauchent (début à moins de 7 jours d'écart d'un multiple de 7)", () => {
+    const p = base();
+    p.reseaux[0].semaines[1].debut = "2027-03-05";
+    p.reseaux[0].semaines[1].publications = [];
+    const e = erreurs(p);
+    expect(e.some((x) => x.path === "reseaux[0].semaines[1].debut" && x.message.includes("2027-03-05"))).toBe(true);
+  });
+
+  it("compte les semaines depuis le fichier brut, pas depuis le résultat", () => {
+    const brut = base();
+    const r = validatePlanImport(exemple);
+    if (!r.ok) throw new Error("exemple refusé");
+    const semaines = brut.reseaux.reduce((n: number, x: any) => n + x.semaines.length, 0); // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(r.rows.counts.weeks).toBe(semaines);
+    expect(r.rows.lines[0].entries.map((e) => e.week_number)).toEqual([1, 2]);
+  });
 });
