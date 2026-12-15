@@ -40,7 +40,7 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
           const current = id === currentPlan;
           return (
             <article key={id} className={`${planCardClass(id)} p-7 ${current ? "ring-2 ring-accent ring-offset-2" : ""}`}>
-              {current && <span className={`absolute -top-3 right-6 rounded-pill px-3 py-1 text-[12px] font-semibold shadow-sm ${id === "pro" ? "bg-white text-accent" : "bg-accent text-white"}`}>Palier actuel</span>}
+              {current && <span className={`absolute -top-3 right-6 rounded-pill px-3 py-1 text-[12px] font-semibold shadow-sm ${id === "pro" ? "bg-white text-accent ring-2 ring-accent" : "bg-accent text-white"}`}>Palier actuel</span>}
               <h2 className={`text-[22px]${id === "pro" ? " text-white" : ""}`}>{p.label}</h2>
               <p className="mt-2 text-[28px] font-semibold tracking-heading">
                 {id === "gratuit" && "0 XOF"}

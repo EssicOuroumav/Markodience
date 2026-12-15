@@ -236,7 +236,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
                 const featured = id === "pro";
                 return (
                   <Reveal as="article" key={id} delay={i * 110} className={`${planCardClass(id)} p-8 ${featured ? "md:-my-4" : ""}`}>
-                    {featured && <span className="absolute -top-3 left-8 rounded-pill bg-white px-3 py-1 text-[12px] font-semibold text-accent shadow-sm">Recommandé</span>}
+                    {featured && <span className="absolute -top-3 left-8 rounded-pill bg-white px-3 py-1 text-[12px] font-semibold text-accent shadow-sm ring-2 ring-accent">Recommandé</span>}
                     <h3 className="text-[22px]">{p.label}</h3>
                     <p className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.02em]">{priceLine(id)}</p>
                     <ul className="mt-7 flex-1 space-y-3">

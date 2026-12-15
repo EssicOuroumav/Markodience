@@ -55,4 +55,9 @@ describe("cartes de prix aux couleurs de la marque", () => {
     expect(PLAN_BUTTON_ON_FEATURED).toMatch(/text-accent/);
     expect(read("components/PricingCards.tsx")).toMatch(/id === "pro" \? PLAN_BUTTON_ON_FEATURED/);
   });
+
+  it("les badges blancs posés sur le bord de la carte Pro ont un contour de la couleur de la marque", () => {
+    expect(read("components/PricingCards.tsx")).toContain('"bg-white text-accent ring-2 ring-accent"');
+    expect(read("app/page.tsx")).toMatch(/bg-white[^"]*ring-2 ring-accent">Recommandé/);
+  });
 });
