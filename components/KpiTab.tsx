@@ -22,7 +22,7 @@ const toForm = (raw: unknown): KpiData => {
 };
 const num = (v: string) => (v === "" ? 0 : Math.max(0, Math.floor(Number(v)) || 0));
 
-export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: initialDay, initial, watermark, customIndicators = [], footer, lead }: Props & { lead?: React.ReactNode }) {
+export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: initialDay, initial, watermark, customIndicators = [], footer, lead, embedded = false }: Props & { lead?: React.ReactNode; embedded?: boolean }) {
   const supabase = createClient();
   const months = recentMonths(new Date());
   const [reports, setReports] = useState<KpiReport[]>(initial);
@@ -107,9 +107,8 @@ export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: in
     </div>
   );
 
-  return (
-    <section>
-      <PageHeader tab="kpi">
+  const controls = (
+    <>
           <SaveIndicator state={save} />
           <div ref={menuRef} className="relative">
             <button type="button" className="btn-secondary gap-2" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
@@ -126,7 +125,12 @@ export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: in
               </div>
             )}
           </div>
-        </PageHeader>
+    </>
+  );
+
+  return (
+    <section>
+      {embedded ? <div className="flex flex-wrap items-center justify-end gap-3">{controls}</div> : <PageHeader tab="kpi">{controls}</PageHeader>}
       {lead}
 
       {state === "submitted" && bannerReport?.submitted_at && (

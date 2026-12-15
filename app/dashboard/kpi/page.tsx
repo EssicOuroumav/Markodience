@@ -3,7 +3,7 @@ import KpiTab, { type KpiReport } from "@/components/KpiTab";
 import { getDashboardContext } from "@/lib/brand";
 import { lockedView } from "@/lib/gate";
 import { footerBrand } from "@/lib/whiteLabel";
-import { KpiPlanTable } from "@/components/StrategyBlocks";
+import PageHeader from "@/components/PageHeader";
 import { kpiRead } from "@/lib/plan/schemas";
 import { PLANS } from "@/lib/plans";
 import { customIndicators, normalizeObjectives } from "@/lib/objectives";
@@ -23,22 +23,26 @@ export default async function KpiPage() {
   ]);
   const planned = kpiRead.safeParse(strategy?.kpi_plan);
   return (
-    <>
-    <KpiTab
-      lead={<>
-    <PerformanceTab key={`perf-${active.id}`} brandId={active.id} initialDefs={(defs as KpiDefinition[]) ?? []} initialValues={((vals ?? []) as KpiValue[]).map((v) => ({ ...v, value: Number(v.value) }))} initialActions={(acts as KpiAction[]) ?? []} planIndicators={planned.success ? planned.data.rows.map((r) => r.indicator) : []} />
-    {planned.success && <KpiPlanTable plan={planned.data} />}
-      </>}
-      key={active.id}
-      brandId={active.id}
-      brandName={active.name}
-      brandColor={active.primary_color}
-      deadlineDay={brand?.kpi_deadline_day ?? 5}
-      initial={(reports as KpiReport[]) ?? []}
-      watermark={PLANS[plan].exportWatermark}
-      footer={footerBrand(plan, user.user_metadata)}
-      customIndicators={customIndicators(normalizeObjectives(identity?.marketing_objectives))}
-    />
-    </>
+    <section className="rise">
+      <PageHeader tab="kpi" />
+      <PerformanceTab key={`perf-${active.id}`} brandId={active.id} initialDefs={(defs as KpiDefinition[]) ?? []} initialValues={((vals ?? []) as KpiValue[]).map((v) => ({ ...v, value: Number(v.value) }))} initialActions={(acts as KpiAction[]) ?? []} planIndicators={planned.success ? planned.data.rows.map((r) => r.indicator) : []} />
+      <details className="mt-8">
+        <summary className="cursor-pointer text-[16px] font-semibold">Rapports mensuels (consultation et export PDF)</summary>
+        <div className="mt-4">
+          <KpiTab
+            embedded
+            key={active.id}
+            brandId={active.id}
+            brandName={active.name}
+            brandColor={active.primary_color}
+            deadlineDay={brand?.kpi_deadline_day ?? 5}
+            initial={(reports as KpiReport[]) ?? []}
+            watermark={PLANS[plan].exportWatermark}
+            footer={footerBrand(plan, user.user_metadata)}
+            customIndicators={customIndicators(normalizeObjectives(identity?.marketing_objectives))}
+          />
+        </div>
+      </details>
+    </section>
   );
 }

@@ -21,7 +21,7 @@ async function loadData(supabase: SupabaseClient, brandId: string) {
   const [defs, vals, acts, posts, audits, items] = await Promise.all([
     supabase.from("kpi_definitions").select("id, name, unit, direction, baseline, target, alert_threshold, owner, corrective_action").eq("brand_profile_id", brandId).order("position"),
     supabase.from("kpi_values").select("definition_id, month, value").eq("brand_profile_id", brandId).order("month", { ascending: false }).limit(300),
-    supabase.from("kpi_actions").select("title, status, due_date").eq("brand_profile_id", brandId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("kpi_actions").select("title, status, due_date").eq("brand_profile_id", brandId).not("title", "like", "Cause trouvée : %").order("created_at", { ascending: false }).limit(30),
     supabase.from("posts").select("status").eq("brand_profile_id", brandId),
     supabase.from("audits").select("id, created_at, report_data").eq("brand_profile_id", brandId).order("created_at", { ascending: false }).limit(20),
     supabase.from("community_items").select("kind, title, body").eq("brand_profile_id", brandId).limit(40),
