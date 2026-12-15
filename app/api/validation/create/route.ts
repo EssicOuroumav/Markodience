@@ -3,12 +3,15 @@ import { isAdmin } from "@/lib/admin";
 import { hasFeature, isPlanId } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import { createBody, expiryDate, hashToken, newToken, shareUrl } from "@/lib/validation";
+import { rejectCrossOrigin } from "@/lib/sameOrigin";
 
 export const runtime = "nodejs";
 const reply = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status, headers: { "Cache-Control": "no-store" } });
 
 /** Crée un lien de validation pour des publications « À valider ». Le lien n'est montré qu'une fois : seule son empreinte est stockée. */
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return reply(401, "Connexion requise.");

@@ -25,6 +25,7 @@ import { pillarRotation, weeksForPeriod, type PeriodMonths } from "@/lib/editori
 import { identityExtendOutput, parseFoundations } from "@/lib/identity";
 import { addDays, hashtagsText, postsFillOutput, postsOutput, postsPerWeek, spreadDays, weekStartDate } from "@/lib/posts";
 import { liveScriptsOutput, liveStepOutput, liveStructureOutput, auditOutput, editorialOutput, generateRequest, type GenerateRequest, identityOutput, toneOutput } from "@/lib/ai/schemas";
+import { rejectCrossOrigin } from "@/lib/sameOrigin";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -41,6 +42,8 @@ const requestId = z.object({ request_id: z.string().uuid() });
  * connexion pendant l'attente ne perd plus rien, et rejouer la même demande ne consomme pas de nouveau crédit.
  */
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   const supabase = await createClient();
   const {
     data: { user },
