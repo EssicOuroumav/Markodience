@@ -295,6 +295,10 @@ h1, h2, h3 {
 .studio .bg-night h3 {
   color: #fff;
 }
+.studio .plan-card-featured h2,
+.studio .plan-card-featured h3 {
+  color: #fff;
+}
 .studio .eyebrow {
   font-size: 12px;
   font-weight: 700;
@@ -332,4 +336,23 @@ h1, h2, h3 {
 }
 .studio .num {
   font-family: var(--font-fraunces), Georgia, serif;
+}
+
+/* ───────── Cartes de prix : la couleur de la marque active (Markodience sur les pages publiques) ───────── */
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px;
+}
+.plan-card-featured {
+  background: linear-gradient(150deg, rgb(var(--rgb-accent)) 0%, rgb(var(--rgb-accent-strong)) 100%);
+  color: #fff;
+  box-shadow: 0 28px 60px -24px rgb(var(--rgb-accent) / 0.6);
+}
+.plan-card-tier {
+  background: #fff;
+  border: 1px solid rgb(var(--rgb-line));
+  border-top: 4px solid rgb(var(--rgb-accent));
+  box-shadow: 0 10px 30px -18px rgb(var(--rgb-accent) / 0.35);
 }

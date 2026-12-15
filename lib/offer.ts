@@ -28,3 +28,11 @@ export function priceLine(id: PlanId): string {
   if (p.pricePerSeat) return `${formatXof(p.pricePerSeat)} / licence / mois (${p.minSeats ?? 2} licences minimum)`;
   return p.price ? `${formatXof(p.price)} / mois` : formatXof(0);
 }
+
+/** Carte de prix : Pro en dégradé de la couleur de la marque active (Markodience hors tableau de bord), les autres claires avec un liseré. */
+export function planCardClass(id: PlanId): string {
+  return id === "pro" ? "plan-card plan-card-featured" : "plan-card plan-card-tier";
+}
+
+/** Bouton posé sur la carte Pro : blanc, texte de la couleur de la marque. */
+export const PLAN_BUTTON_ON_FEATURED = "inline-flex w-full items-center justify-center rounded-pill bg-white px-5 py-3 text-[16px] font-semibold text-accent shadow-sm transition hover:bg-white/90 disabled:opacity-60";

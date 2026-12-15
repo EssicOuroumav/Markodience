@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PLANS, MAX_SEATS, formatXof, priceFor, type PlanId } from "@/lib/plans";
-import { PLAN_BULLETS as BULLETS } from "@/lib/offer";
+import { PLAN_BULLETS as BULLETS, PLAN_BUTTON_ON_FEATURED, planCardClass } from "@/lib/offer";
 
 
 export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
@@ -39,8 +39,8 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
           const p = PLANS[id];
           const current = id === currentPlan;
           return (
-            <article key={id} className={`relative flex flex-col rounded-[28px] p-7 ${id === "pro" ? "bg-night text-white shadow-pop" : "card-flat"} ${current ? "ring-2 ring-accent ring-offset-2" : ""}`}>
-              {current && <span className="absolute -top-3 right-6 rounded-pill bg-accent px-3 py-1 text-[12px] font-semibold text-white">Palier actuel</span>}
+            <article key={id} className={`${planCardClass(id)} p-7 ${current ? "ring-2 ring-accent ring-offset-2" : ""}`}>
+              {current && <span className={`absolute -top-3 right-6 rounded-pill px-3 py-1 text-[12px] font-semibold shadow-sm ${id === "pro" ? "bg-white text-accent ring-2 ring-accent" : "bg-accent text-white"}`}>Palier actuel</span>}
               <h2 className={`text-[22px]${id === "pro" ? " text-white" : ""}`}>{p.label}</h2>
               <p className="mt-2 text-[28px] font-semibold tracking-heading">
                 {id === "gratuit" && "0 XOF"}
@@ -62,9 +62,9 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
                 {BULLETS[id].map((b) => (<li key={b}>{b}</li>))}
               </ul>
               {current ? (
-                <p className={`mt-6 text-center text-[15px] font-medium ${id === "pro" ? "text-[#7cb8ff]" : "text-accent"}`}>Votre palier actuel</p>
+                <p className={`mt-6 text-center text-[15px] font-medium ${id === "pro" ? "text-white" : "text-accent"}`}>Votre palier actuel</p>
               ) : id === "gratuit" ? null : (
-                <button type="button" className="btn-primary mt-6" disabled={busy !== null} onClick={() => choose(id)}>
+                <button type="button" className={`mt-6 ${id === "pro" ? PLAN_BUTTON_ON_FEATURED : "btn-primary"}`} disabled={busy !== null} onClick={() => choose(id)}>
                   {busy === id ? "Redirection…" : "Choisir ce palier"}
                 </button>
               )}
