@@ -96,7 +96,8 @@ export default function ImportPlanPanel({ brandId, existing, onClose }: { brandI
             <li>{s.organic} leviers organiques, {s.kpis} indicateurs</li>
             {s.replacesPillars > 0 && <li>Remplacera vos {s.replacesPillars} piliers actuels</li>}
             {s.replacesChannels.length > 0 && <li>Remplacera la ligne éditoriale de : {s.replacesChannels.join(", ")}</li>}
-            <li>Conservera les publications déjà rédigées ou publiées</li>
+            <li>Conservera les publications déjà rédigées, à valider, programmées ou publiées</li>
+            <li>Complétera les fiches réseau existantes sans effacer leurs textes</li>
           </ul>
           <button type="button" className="btn-primary mt-3" disabled={busy} onClick={run}>{busy ? "Import en cours…" : "Importer maintenant"}</button>
         </div>

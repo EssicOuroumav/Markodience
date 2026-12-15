@@ -9,7 +9,7 @@ const exemple = readFileSync(join(process.cwd(), "docs", "exemple-import-plan.js
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Mini base en mémoire : assez de requêtes pour rejouer l'import (select, insert, update, upsert, delete, filtres). */
-function memDb(seed: Record<string, Row[]> = {}, opts: { denyDelete?: string[] } = {}) {
+function memDb(seed: Record<string, Row[]> = {}, opts: { denyDelete?: string[]; denyWrite?: string[] } = {}) {
   const t: Record<string, Row[]> = {
     content_pillars: [], tone_voice: [], editorial_lines: [], editorial_entries: [], posts: [], brand_strategy: [], kpi_definitions: [],
     ...JSON.parse(JSON.stringify(seed)),
@@ -40,7 +40,11 @@ function memDb(seed: Record<string, Row[]> = {}, opts: { denyDelete?: string[] }
       gte: (c: string, v: string) => (filters.push((r) => r[c] >= v), b),
       lte: (c: string, v: string) => (filters.push((r) => r[c] <= v), b),
       in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[c])), b),
-      or: () => (filters.push((r) => r.caption == null || r.caption === ""), b),
+      or: (s: string) => {
+        if (s !== "caption.is.null,caption.eq.") throw new Error(`filtre or inattendu : ${s}`);
+        filters.push((r) => r.caption == null || r.caption === "");
+        return b;
+      },
       select: () => b,
       maybeSingle: async () => ({ data: (await run()).data?.[0] ?? null, error: null }),
       single: async () => ({ data: (await run()).data?.[0] ?? null, error: null }),
@@ -55,6 +59,10 @@ function memDb(seed: Record<string, Row[]> = {}, opts: { denyDelete?: string[] }
         delete: () => query(table, "delete"),
         update: (patch: Row) => query(table, "update", patch),
         insert(rows: Row | Row[]) {
+          if (opts.denyWrite?.includes(table)) {
+            const err: any = { select: () => err, single: async () => ({ data: null, error: { code: "42501" } }), then: (r: (v: unknown) => unknown) => Promise.resolve({ data: null, error: { code: "42501" } }).then(r) }; // eslint-disable-line @typescript-eslint/no-explicit-any
+            return err;
+          }
           const list = (Array.isArray(rows) ? rows : [rows]).map((r) => ({ id: id(table), ...r }));
           t[table].push(...list);
           const res = { data: list, error: null };
@@ -62,6 +70,7 @@ function memDb(seed: Record<string, Row[]> = {}, opts: { denyDelete?: string[] }
           return b;
         },
         async upsert(row: Row, o?: { onConflict?: string }) {
+          if (opts.denyWrite?.includes(table)) return { error: { code: "42501" } };
           const k = o?.onConflict ?? "id";
           const cur = t[table].find((r) => r[k] === row[k]);
           if (cur) Object.assign(cur, row); else t[table].push({ id: id(table), ...row });
@@ -136,13 +145,20 @@ describe("importer le fichier exemple", () => {
   });
 
   it("palier gratuit : la base refuse, rien n'est écrit et le message parle du palier payant", async () => {
-    const { db, t } = memDb({}, { denyDelete: ["content_pillars"] });
+    // Le palier gratuit n'écrit pas dans la fiche stratégie ni dans la ligne éditoriale (règles de la base) ; piliers et tonalité sont libres.
+    const seed = {
+      content_pillars: [{ id: "old-1", brand_profile_id: "B1", name: "Ancien pilier", pct: 100 }],
+      posts: [{ id: "old-post", brand_profile_id: "B1", channel: "Instagram", scheduled_date: "2027-03-03", idea: "Brouillon vide", caption: "", status: "brouillon", editorial_entry_id: null }],
+    };
+    const { db, t } = memDb(seed, { denyWrite: ["brand_strategy", "editorial_lines", "editorial_entries"] });
     const r = await applyImport(db, "B1", apercu().rows);
     expect(r.ok).toBe(false);
     expect(!r.ok && r.error).toMatch(/palier payant/);
-    expect(t.posts).toHaveLength(0);
+    // Rien n'a été supprimé ni remplacé avant le refus.
+    expect(t.content_pillars.map((p) => p.id)).toEqual(["old-1"]);
+    expect(t.posts.map((p) => p.id)).toEqual(["old-post"]);
     expect(t.editorial_lines).toHaveLength(0);
-    expect(t.brand_strategy).toHaveLength(0);
+    expect(t.kpi_definitions).toHaveLength(0);
   });
 });
 
@@ -178,5 +194,31 @@ describe("l'import n'appelle pas l'IA et les lectures strictes de l'IA ne change
   });
   it("les schémas de lecture acceptent un plan importé plus court", () => {
     expect(organicRead.safeParse({ levers: [{ title: "a", why: "", action: "c" }] }).success).toBe(true);
+  });
+
+  it("conserve aussi une publication à valider ou programmée sans légende, sans la dupliquer", async () => {
+    const { db, t } = memDb({
+      posts: [
+        { id: "P-valider", brand_profile_id: "B1", channel: "Instagram", scheduled_date: "2027-03-04", idea: "Refonte d'une enseigne de quartier", caption: "", status: "a_valider", editorial_entry_id: null },
+        { id: "P-prog", brand_profile_id: "B1", channel: "Instagram", scheduled_date: "2027-03-08", idea: "Réserver sa place pour avril", caption: "", status: "programme", editorial_entry_id: null },
+      ],
+    });
+    await applyImport(db, "B1", apercu().rows);
+    expect(t.posts.filter((p) => p.idea === "Refonte d'une enseigne de quartier")).toHaveLength(1);
+    expect(t.posts.filter((p) => p.idea === "Réserver sa place pour avril")).toHaveLength(1);
+    expect(t.posts).toHaveLength(7);
+  });
+
+  it("complète une fiche réseau existante sans effacer ses textes", async () => {
+    const { db, t } = memDb({
+      brand_strategy: [{ id: "S1", brand_profile_id: "B1", networks: { Instagram: { profile: { network: "Instagram", headline: "Titre écrit à la main", lead: "Chapeau existant", method: "Méthode existante", frequency: "1 par jour", rules: [] } } } }],
+    });
+    await applyImport(db, "B1", apercu().rows);
+    const p = t.brand_strategy[0].networks.Instagram.profile;
+    expect(p.headline).toBe("Titre écrit à la main");
+    expect(p.lead).toBe("Chapeau existant");
+    expect(p.method).toBe("Méthode existante");
+    expect(p.frequency).toBe("4 publications par semaine");
+    expect(p.rules).toHaveLength(1);
   });
 });

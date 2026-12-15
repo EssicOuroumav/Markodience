@@ -43,13 +43,60 @@ const chunk = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.leng
  * - piliers : remplacés ; lignes éditoriales des réseaux du fichier : remplacées ;
  * - publications : celles dont la légende est rédigée ou qui sont publiées sont conservées (et rattachées à la nouvelle semaine) ;
  *   les brouillons vides de la période sont remplacés ; une publication du fichier déjà présente (même réseau, date et idée) n'est pas recréée.
- * Les droits de la base (palier payant) ne sont pas contournés : un refus arrête l'import avant toute autre écriture utile.
+ * Les droits de la base (palier payant) ne sont pas contournés : la première écriture est réservée aux paliers payants, un refus arrête donc l'import avant toute suppression.
+ * Ce n'est pas une transaction : en cas d'échec en cours de route, on relance l'import, qui est sans doublon.
  */
 export async function applyImport(db: Db, brandId: string, rows: ImportRows): Promise<{ ok: true; counts: ImportRows["counts"] } | { ok: false; error: string }> {
   const fail = (what: string, code?: string) => ({
     ok: false as const,
     error: code === "42501" ? "Importer un plan demande un palier payant." : `L'import a échoué (${what}). Vous pouvez le relancer : il ne crée pas de doublon.`,
   });
+
+  // 1) Fiche stratégie : fiches réseau, leviers organiques, plan d'indicateurs. C'est la première écriture : elle est réservée aux paliers payants,
+  // donc un compte gratuit est refusé ici, avant que le moindre pilier ou la moindre publication soit touché. Elle ne supprime rien.
+  if (rows.lines.length || rows.organic.length || rows.kpis.length) {
+    const { data: cur } = await db.from("brand_strategy").select("networks").eq("brand_profile_id", brandId).maybeSingle();
+    const networks = { ...(((cur as Row | null)?.networks as Record<string, unknown> | null) ?? {}) };
+    for (const l of rows.lines) {
+      const old = ((networks[l.channel] as Row | undefined)?.profile ?? {}) as Row;
+      const pick = (v: string, key: string, fallback: string) => (v ? v : String(old[key] ?? fallback));
+      networks[l.channel] = {
+        ...((networks[l.channel] as Row | undefined) ?? {}),
+        profile: {
+          ...old,
+          network: l.channel,
+          headline: String(old.headline ?? l.channel),
+          lead: String(old.lead ?? ""),
+          frequency: pick(l.entries[0]?.frequency ?? "", "frequency", ""),
+          format: pick(l.entries[0]?.format ?? "", "format", ""),
+          best_hours: pick(l.entries[0]?.suggested_time ?? "", "best_hours", ""),
+          rules_title: String(old.rules_title ?? "Règles"),
+          rules: l.rules.length ? l.rules : (old.rules ?? []),
+          method: String(old.method ?? ""),
+        },
+        ...(l.week_template.length ? { week_template: l.week_template } : {}),
+        ...(l.series.length ? { series: l.series } : {}),
+      };
+    }
+    const patch: Row = { brand_profile_id: brandId, networks };
+    if (rows.organic.length) {
+      patch.organic = { levers: rows.organic.map((o) => ({ title: o.name, why: o.frequency, action: o.action })) };
+      patch.organic_done = [];
+    }
+    if (rows.kpis.length) {
+      patch.kpi_plan = {
+        intro: "",
+        rows: rows.kpis.map((k) => ({
+          indicator: k.name,
+          by_network: k.target === null ? [] : [{ network: "Tous", target: `${k.target}${k.unit ? ` ${k.unit}` : ""}` }],
+          cadence: "mensuelle",
+        })),
+        cadences: [],
+      };
+    }
+    const up = await db.from("brand_strategy").upsert(patch, { onConflict: "brand_profile_id" });
+    if (up.error) return fail("fiche stratégie", up.error.code);
+  }
 
   if (rows.pillars.length) {
     const del = await db.from("content_pillars").delete().eq("brand_profile_id", brandId);
@@ -63,10 +110,10 @@ export async function applyImport(db: Db, brandId: string, rows: ImportRows): Pr
   }
 
   for (const line of rows.lines) {
-    // Publications déjà rédigées ou publiées de ce réseau : conservées.
+    // Publications de ce réseau déjà rédigées, à valider, programmées ou publiées : conservées.
     const { data: all, error: selErr } = await db.from("posts").select("id, scheduled_date, idea, caption, status").eq("brand_profile_id", brandId).eq("channel", line.channel);
     if (selErr) return fail(line.channel, selErr.code);
-    const kept = ((all ?? []) as Row[]).filter((p) => p.status === "publie" || String(p.caption ?? "").trim() !== "");
+    const kept = ((all ?? []) as Row[]).filter((p) => p.status !== "brouillon" || String(p.caption ?? "").trim() !== "");
 
     const delPosts = await db
       .from("posts")
@@ -110,47 +157,6 @@ export async function applyImport(db: Db, brandId: string, rows: ImportRows): Pr
       );
       if (pErr) return fail(`publications ${line.channel}`, pErr.code);
     }
-  }
-
-  // Fiche stratégie : fiches réseau, leviers organiques, plan d'indicateurs.
-  if (rows.lines.length || rows.organic.length || rows.kpis.length) {
-    const { data: cur } = await db.from("brand_strategy").select("networks").eq("brand_profile_id", brandId).maybeSingle();
-    const networks = { ...(((cur as Row | null)?.networks as Record<string, unknown> | null) ?? {}) };
-    for (const l of rows.lines) {
-      networks[l.channel] = {
-        profile: {
-          network: l.channel,
-          headline: l.channel,
-          lead: "",
-          frequency: l.entries[0]?.frequency ?? "",
-          format: l.entries[0]?.format ?? "",
-          best_hours: l.entries[0]?.suggested_time ?? "",
-          rules_title: "Règles",
-          rules: l.rules,
-          method: "",
-        },
-        week_template: l.week_template,
-        series: l.series,
-      };
-    }
-    const patch: Row = { brand_profile_id: brandId, networks };
-    if (rows.organic.length) {
-      patch.organic = { levers: rows.organic.map((o) => ({ title: o.name, why: o.frequency, action: o.action })) };
-      patch.organic_done = [];
-    }
-    if (rows.kpis.length) {
-      patch.kpi_plan = {
-        intro: "",
-        rows: rows.kpis.map((k) => ({
-          indicator: k.name,
-          by_network: k.target === null ? [] : [{ network: "Tous", target: `${k.target}${k.unit ? ` ${k.unit}` : ""}` }],
-          cadence: "mensuelle",
-        })),
-        cadences: [],
-      };
-    }
-    const up = await db.from("brand_strategy").upsert(patch, { onConflict: "brand_profile_id" });
-    if (up.error) return fail("fiche stratégie", up.error.code);
   }
 
   if (rows.kpis.length) {
