@@ -25,7 +25,7 @@ describe("export tableur pour Excel en français", () => {
 
   it("l'interface annonce Excel et Google Sheets, sans Buffer ni Meta", () => {
     const ui = read("components/CalendarTab.tsx");
-    expect(ui).toContain("Excel, Google Sheets");
+    expect(ui).toContain('<span className="caption block">Excel, Google Sheets</span>');
     expect(ui).not.toMatch(/Buffer|Meta Business Suite/);
     expect(read("lib/calendarExport.ts")).not.toMatch(/Buffer/);
   });

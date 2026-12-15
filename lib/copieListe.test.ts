@@ -45,6 +45,6 @@ describe("copier le texte depuis la liste du calendrier", () => {
   it("l'export ne promet plus Meta Business Suite", () => {
     const src = read("components/CalendarTab.tsx") + read("lib/calendarExport.ts");
     expect(src).not.toMatch(/Meta Business Suite/);
-    expect(read("components/CalendarTab.tsx")).toContain("Excel, Google Sheets"); // Buffer retiré ensuite (non vérifié) : voir exportExcel.test.ts
+    expect(read("components/CalendarTab.tsx")).toContain('<span className="caption block">Excel, Google Sheets</span>'); // Buffer retiré ensuite (non vérifié) : voir exportExcel.test.ts
   });
 });
