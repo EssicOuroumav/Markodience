@@ -4,9 +4,10 @@ import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { monthLabel, monthStart } from "@/lib/kpi";
+import { CAUSE_PREFIX, causeOf, monthTrend, trendText } from "@/lib/kpiTrend";
 import {
   ACTION_STATUSES, ACTION_STATUS_LABEL, KPI_DIRECTIONS, KPI_DIRECTION_LABEL, KPI_PERIODS, KPI_PERIOD_LABEL, KPI_STATE_LABEL, STATE_CLS,
-  formatValue, kpiState, lastChange, parseNumber, progress, type ActionStatus, type KpiDirection, type KpiPeriod,
+  formatValue, kpiState, parseNumber, progress, type ActionStatus, type KpiDirection, type KpiPeriod,
 } from "@/lib/performance";
 import EditableText from "./EditableText";
 import GenerateError from "./GenerateError";
@@ -37,7 +38,19 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
   const latest = (id: string) => series(id).at(-1) ?? null;
   const states = defs.map((d) => ({ d, state: kpiState(d, latest(d.id)?.value ?? null) }));
   const counts = { alerte: states.filter((s) => s.state === "alerte").length, retard: states.filter((s) => s.state === "en_retard").length, ok: states.filter((s) => s.state === "atteint" || s.state === "en_bonne_voie").length };
-  const openActions = actions.filter((a) => a.status !== "fait");
+  const plainActions = actions.filter((a) => !a.title.startsWith(CAUSE_PREFIX));
+  const openActions = plainActions.filter((a) => a.status !== "fait");
+  const [causeDrafts, setCauseDrafts] = useState<Record<string, string>>({});
+
+  async function saveCause(d: KpiDefinition) {
+    const text = (causeDrafts[d.id] ?? "").trim();
+    const existing = causeOf(actions, d.id);
+    if (!text) return setError("Décrivez la cause trouvée avant d'enregistrer.");
+    const title = `${CAUSE_PREFIX}${text}`.slice(0, 200);
+    if (existing) await patchAction(existing.id, { title, status: "fait" });
+    else await addAction(title, d.id, d.owner, "fait");
+    setCauseDrafts((c) => ({ ...c, [d.id]: "" }));
+  }
 
   async function addDef(over?: Partial<typeof EMPTY>) {
     setError(null);
@@ -104,10 +117,10 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
     setSave("saved");
   }
 
-  async function addAction(title: string, definition_id: string | null, owner = "") {
+  async function addAction(title: string, definition_id: string | null, owner = "", status: ActionStatus = "a_faire") {
     if (!title.trim()) return;
     setSave("saving");
-    const { data, error: err } = await supabase.from("kpi_actions").insert({ brand_profile_id: brandId, definition_id, title: title.trim().slice(0, 200), owner: owner.slice(0, 120) }).select(ACT_COLS).single();
+    const { data, error: err } = await supabase.from("kpi_actions").insert({ brand_profile_id: brandId, definition_id, title: title.trim().slice(0, 200), owner: owner.slice(0, 120), status }).select(ACT_COLS).single();
     if (err || !data) { setSave("error"); return setError(err?.code === "42501" ? "Les actions demandent un palier payant, ou la limite de 150 est atteinte." : "L'action n'a pas pu être enregistrée."); }
     setActions((a) => [data as KpiAction, ...a]);
     setSave("saved");
@@ -150,11 +163,7 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
       {error && <GenerateError message={error} onRetry={() => setError(null)} />}
 
       {defs.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-black/10 bg-white p-4"><p className="num text-[26px] font-semibold leading-none">{counts.ok}</p><p className="caption mt-1">En bonne voie ou atteints</p></div>
-          <div className="rounded-2xl border border-black/10 bg-white p-4"><p className="num text-[26px] font-semibold leading-none">{counts.retard}</p><p className="caption mt-1">En retard</p></div>
-          <div className="rounded-2xl border border-black/10 bg-white p-4"><p className="num text-[26px] font-semibold leading-none text-danger">{counts.alerte}</p><p className="caption mt-1">Seuil d&apos;alerte franchi</p></div>
-        </div>
+        <p className="text-[15px] text-ink-secondary"><span className="font-semibold text-ink">{counts.ok}</span> en bonne voie ou atteints · <span className="font-semibold text-ink">{counts.retard}</span> en retard · <span className="font-semibold text-danger">{counts.alerte}</span> sous le seuil d&apos;alerte</p>
       )}
 
       {adding && (
@@ -185,7 +194,8 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
         {defs.length === 0 && !adding && <div className="card-flat text-center"><p className="text-[16px] font-semibold">Aucun indicateur défini</p><p className="mt-1 text-[15px] text-ink-secondary">Ajoutez le premier, ou importez ceux du plan stratégique, puis complétez objectif et seuil d&apos;alerte.</p></div>}
         {states.map(({ d, state }) => {
           const last = latest(d.id);
-          const change = lastChange(series(d.id));
+          const trend = monthTrend(series(d.id));
+          const cause = causeOf(actions, d.id);
           const p = progress(d, last?.value ?? null);
           return (
             <article key={d.id} className={`card-flat !p-5 ${state === "alerte" ? "border-l-4 !border-l-danger" : ""}`}>
@@ -195,7 +205,7 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
                 <button type="button" aria-label={`Supprimer ${d.name}`} onClick={() => removeDef(d.id)} className="rounded-full p-1.5 text-ink-secondary hover:bg-black/5 hover:text-danger"><Trash2 size={15} /></button>
               </div>
               <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <div><p className="caption">Dernière valeur{last ? ` · ${monthLabel(last.month)}` : ""}</p><p className="num text-[22px] font-semibold leading-tight">{formatValue(last?.value ?? null, d.unit)}</p>{change !== null && <p className="caption">{change >= 0 ? "+" : ""}{formatValue(change)} vs précédent</p>}</div>
+                <div><p className="caption">Dernière valeur{last ? ` · ${monthLabel(last.month)}` : ""}</p><p className="num text-[22px] font-semibold leading-tight">{formatValue(last?.value ?? null, d.unit)}</p><p className={`caption ${trend.kind === "trend" && trend.delta < 0 ? "text-danger" : ""}`}>{trendText(trend)}</p></div>
                 {numField(d, "baseline", "Point de départ")}
                 {numField(d, "target", "Objectif")}
                 {numField(d, "alert_threshold", "Seuil d'alerte")}
@@ -214,6 +224,16 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
                   <button type="button" className="btn-secondary !py-1.5 text-danger" onClick={() => addAction(d.corrective_action.slice(0, 200), d.id, d.owner)}><AlertTriangle size={15} />Lancer l&apos;action corrective</button>
                 )}
               </div>
+              {state === "alerte" && (
+                <div className="mt-3 rounded-xl bg-danger/5 p-3">
+                  <label className="text-[14px] font-semibold" htmlFor={`cause-${d.id}`}>Cause trouvée</label>
+                  {cause && <p className="mt-1 text-[14px]">{cause.text}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <input id={`cause-${d.id}`} className="input min-w-[220px] flex-1 !py-1.5" maxLength={180} placeholder={cause ? "Corriger la cause" : "Pourquoi l'indicateur est sous le seuil ?"} value={causeDrafts[d.id] ?? ""} onChange={(e) => setCauseDrafts({ ...causeDrafts, [d.id]: e.target.value })} onKeyDown={(e) => e.key === "Enter" && saveCause(d)} />
+                    <button type="button" className="btn-secondary !py-1.5" onClick={() => saveCause(d)}>Enregistrer la cause</button>
+                  </div>
+                </div>
+              )}
             </article>
           );
         })}
@@ -226,9 +246,9 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
           <input aria-label="Nouvelle action" className="input min-w-[260px] flex-1" maxLength={200} placeholder="Décrire l'action à mener" value={newAction} onChange={(e) => setNewAction(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { addAction(newAction, null); setNewAction(""); } }} />
           <button type="button" className="btn-secondary" onClick={() => { addAction(newAction, null); setNewAction(""); }}><Plus size={16} />Ajouter l&apos;action</button>
         </div>
-        {actions.length > 0 && (
+        {plainActions.length > 0 && (
           <ul className="mt-4 space-y-2">
-            {actions.map((a) => (
+            {plainActions.map((a) => (
               <li key={a.id} className="card-flat flex flex-wrap items-center gap-3 !p-4">
                 <div className="min-w-[220px] flex-1">
                   <EditableText label="Action" value={a.title} onSave={(v) => v.trim() && patchAction(a.id, { title: v.trim().slice(0, 200) })} className={`text-[15px] ${a.status === "fait" ? "line-through opacity-60" : ""}`} />
