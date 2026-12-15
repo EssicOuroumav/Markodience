@@ -374,3 +374,7 @@ h1, h2, h3 {
   background: rgb(255 255 255 / 0.18);
   color: #fff;
 }
+.plan-card-agence .plan-emblem {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(var(--rgb-accent) / 0.3);
+}

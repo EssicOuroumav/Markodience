@@ -54,4 +54,10 @@ describe("cartes de prix : emblèmes, sans liseré ni bouton en dégradé", () =
       expect(src.slice(start, start + 4000), f).not.toMatch(/btn-primary|btn-secondary/);
     }
   });
+
+  it("sur la carte Agence teintée, l'emblème reste un cercle visible (blanc, contour de la couleur de la marque)", () => {
+    const r = rule(".plan-card-agence .plan-emblem");
+    expect(r).toMatch(/background:\s*#fff/);
+    expect(r).toMatch(/rgb\(var\(--rgb-accent\)/);
+  });
 });

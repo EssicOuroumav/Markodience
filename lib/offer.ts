@@ -29,7 +29,7 @@ export function priceLine(id: PlanId): string {
   return p.price ? `${formatXof(p.price)} / mois` : formatXof(0);
 }
 
-/** Carte de prix : Pro en dégradé de la couleur de la marque active (Markodience hors tableau de bord), les autres claires avec un liseré. */
+/** Carte de prix : Pro en dégradé de la couleur de la marque active (Markodience hors tableau de bord), Gratuit blanche, Agence teintée. */
 export function planCardClass(id: PlanId): string {
   if (id === "pro") return "plan-card plan-card-featured";
   return id === "agence" ? "plan-card plan-card-tier plan-card-agence" : "plan-card plan-card-tier";
