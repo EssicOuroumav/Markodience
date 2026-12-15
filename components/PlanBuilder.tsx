@@ -10,6 +10,7 @@ import { buildSteps } from "@/lib/plan/store";
 import { notifyProgress, pauseProgress } from "@/lib/progressEvents";
 import PageHeader from "./PageHeader";
 import PlanReview from "./PlanReview";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import type { ReviewData } from "./PlanReview";
 
 type Form = Omit<Brief, "commitments" | "weeks"> & { commitments: Brief["commitments"]; weeks: number };
@@ -47,6 +48,7 @@ function Field({ label, hint, gap, children }: { label: string; hint?: string; g
 export default function PlanBuilder({ brandId, brandName, sector = "", brandStatus = "", hasContent, savedBrief, draftSteps, inProgress = false, review }: {
   brandId: string; brandName: string; sector?: string; brandStatus?: string; hasContent: boolean; savedBrief: Brief | null; draftSteps: string[]; inProgress?: boolean; review: ReviewData | null;
 }) {
+  const ai = useAiAvailable();
   const router = useRouter();
   const [exampleKind, setExampleKind] = useState(() => guessKind(sector, brandStatus));
   const [phase, setPhase] = useState<Phase>(review ? "done" : "intro");
@@ -162,7 +164,7 @@ export default function PlanBuilder({ brandId, brandName, sector = "", brandStat
           {stepError && (
             <div role="alert" className="mt-5 rounded-2xl bg-danger/10 px-5 py-4 text-[15px]">
               <p>{stepError}</p>
-              <button type="button" className="btn-primary mt-3" onClick={() => form && runSteps(form, steps.find((s) => status[s.key] === "error")?.key)}>Reprendre à cette étape</button>
+              <button type="button" className="btn-primary mt-3" onClick={() => form && runSteps(form, steps.find((s) => status[s.key] === "error")?.key)} disabled={!ai} title={ai ? undefined : AI_OFF_TITLE}>Reprendre à cette étape</button>
             </div>
           )}
         </div>
@@ -280,7 +282,8 @@ export default function PlanBuilder({ brandId, brandName, sector = "", brandStat
             <p className="text-[14px] text-ink-secondary">{budgetLabel ? `${budgetLabel}. ` : ""}La construction utilise environ 5 de vos générations du jour.</p>
             <div className="flex gap-3">
               <button type="button" className="btn-secondary" onClick={() => setPhase("intro")}>Modifier ma description</button>
-              <button type="button" className="btn-primary" onClick={build} disabled={busy}>{busy ? "Préparation…" : <>Construire mon plan <ArrowRight size={17} /></>}</button>
+              <button type="button" className="btn-primary" onClick={build} disabled={busy || !ai} title={ai ? undefined : AI_OFF_TITLE}>{busy ? "Préparation…" : <>Construire mon plan <ArrowRight size={17} /></>}</button>
+              {!ai && <div className="mt-3"><NoAiNotice what="La construction du plan par l'IA n'est pas disponible pour le moment." manual="Importez un plan préparé avec votre propre IA. " /></div>}
             </div>
           </div>
         </div>
@@ -295,7 +298,7 @@ export default function PlanBuilder({ brandId, brandName, sector = "", brandStat
         <div className="card-flat mb-6 border border-accent/20 bg-accent-soft/40">
           <h2 className="text-[18px] font-semibold">Une construction est en cours</h2>
           <p className="mt-1 text-[15px] text-ink-secondary">{draftSteps.filter((k) => k !== "start").length} étape(s) déjà faite(s). Si la page s&apos;est rechargée pendant la construction, vous pouvez reprendre là où vous vous étiez arrêté : rien n&apos;est perdu et aucun crédit de préparation n&apos;est redépensé.</p>
-          <button type="button" className="btn-primary mt-3" onClick={() => { setForm(savedBrief); setPhase("build"); void runSteps(savedBrief, buildSteps(savedBrief).find((s) => !draftSteps.includes(s.key))?.key); }}>Reprendre la construction</button>
+          <button type="button" className="btn-primary mt-3" disabled={!ai} title={ai ? undefined : AI_OFF_TITLE} onClick={() => { setForm(savedBrief); setPhase("build"); void runSteps(savedBrief, buildSteps(savedBrief).find((s) => !draftSteps.includes(s.key))?.key); }}>Reprendre la construction</button>
         </div>
       )}
       <div className="card-flat">
