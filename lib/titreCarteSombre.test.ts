@@ -22,4 +22,16 @@ describe("titre de la carte sombre (page Abonnement)", () => {
   it("l'accueil ne change pas : sa carte Pro garde son titre", () => {
     expect(read("app/page.tsx")).toContain('<h3 className="text-[22px]">{p.label}</h3>');
   });
+
+  it("le prix et les puces de la carte Pro restent blancs : la carte est en blanc et aucune règle du tableau de bord ne recolore le texte courant", () => {
+    const src = read("components/PricingCards.tsx");
+    expect(src).toContain('id === "pro" ? "bg-night text-white shadow-pop"');
+    expect(src).toContain('id === "pro" ? "text-white/60" : "text-ink-secondary"');
+    const css = read("app/globals.css");
+    const studioRules = [...css.matchAll(/([^{}]*\.studio[^{}]*)\{([^}]*)\}/g)];
+    for (const [, sel, body] of studioRules) {
+      if (!/(^|[^-])color:/.test(body)) continue;
+      expect(sel, `règle de couleur sur le texte courant : ${sel.trim()}`).not.toMatch(/\b(p|li|span|ul)\b\s*(,|$)/);
+    }
+  });
 });
