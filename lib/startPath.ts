@@ -28,5 +28,5 @@ export function startPath(a: { brandId: string; presented: boolean; done: Partia
   const doneCount = steps.filter((s) => s.done).length;
   const open = steps.filter((s) => !s.locked);
   const next = open.find((s) => !s.done) ?? null;
-  return { steps, next, doneCount, percent: Math.round((doneCount / steps.length) * 100), complete: next === null };
+  return { steps, next, doneCount, percent: Math.round((doneCount / steps.length) * 100), complete: doneCount === steps.length, blocked: next === null && doneCount < steps.length };
 }

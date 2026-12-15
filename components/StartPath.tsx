@@ -4,7 +4,7 @@ import type { startPath } from "@/lib/startPath";
 
 /** Bloc « Par où commencer » de l'accueil : les étapes dans l'ordre, un seul bouton vers la suivante. */
 export default function StartPath({ path }: { path: ReturnType<typeof startPath> }) {
-  const { steps, next, complete } = path;
+  const { steps, next, complete, blocked } = path;
   const list = (
     <ol className="mt-4 grid gap-2">
       {steps.map((s) => {
@@ -19,7 +19,10 @@ export default function StartPath({ path }: { path: ReturnType<typeof startPath>
               <p className="text-[13px] text-ink-secondary">{s.why}</p>
             </div>
             {current ? (
-              <Link href={s.href} className="btn-primary !py-2">Commencer ici <ArrowRight size={16} /></Link>
+              <span className="flex items-center gap-2">
+                <span className="rounded-pill bg-white px-2.5 py-0.5 text-[12px] font-semibold text-ink-secondary">À faire</span>
+                <Link href={s.href} className="btn-primary !py-2">Commencer ici <ArrowRight size={16} /></Link>
+              </span>
             ) : s.locked ? (
               <span className="flex items-center gap-1 rounded-pill bg-black/[0.05] px-2.5 py-0.5 text-[12px] font-medium text-ink-secondary"><Lock size={11} />Réservé aux paliers payants</span>
             ) : (
@@ -45,7 +48,7 @@ export default function StartPath({ path }: { path: ReturnType<typeof startPath>
         <h2 className="section-title">Par où commencer</h2>
         {next && <p className="caption font-semibold">Étape {next.n} sur {steps.length}</p>}
       </div>
-      <p className="mt-1 text-[14px] text-ink-secondary">Suivez les étapes dans l&apos;ordre : chacune s&apos;appuie sur la précédente.</p>
+      <p className="mt-1 text-[14px] text-ink-secondary">{blocked ? "Les étapes disponibles sont faites. Les étapes restantes sont réservées aux paliers payants." : "Suivez les étapes dans l’ordre : chacune s’appuie sur la précédente."}</p>
       {list}
     </section>
   );
