@@ -25,7 +25,7 @@ describe("titre de la carte sombre (page Abonnement)", () => {
 
   it("le prix et les puces de la carte Pro restent blancs : la carte est en blanc et aucune règle du tableau de bord ne recolore le texte courant", () => {
     const src = read("components/PricingCards.tsx");
-    expect(src).toContain('id === "pro" ? "bg-night text-white shadow-pop"');
+    expect(src).toContain("planCardClass(id)"); // la carte Pro (dégradé de la marque) est en texte blanc : voir cartesPrix.test.ts
     expect(src).toContain('id === "pro" ? "text-white/60" : "text-ink-secondary"');
     const css = read("app/globals.css");
     const studioRules = [...css.matchAll(/([^{}]*\.studio[^{}]*)\{([^}]*)\}/g)];
