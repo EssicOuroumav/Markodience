@@ -6,7 +6,7 @@ import { exportPosts, filterPosts, postsToCsv, postsToIcs, CSV_HEADER } from "./
 type P = Parameters<typeof postsToCsv>[0][number];
 const post = (o: Partial<P>): P => ({ id: "x", scheduled_date: "2027-03-01", channel: "Instagram", pillar: "Conseils", format: "Reel", idea: "Idée", hook: "Accroche", caption: "Légende", status: "brouillon", ...o });
 
-/** Lecteur CSV simple (guillemets doublés, retours à la ligne dans les cellules), comme un tableur. */
+/** Lecteur CSV simple (séparateur point-virgule, comme Excel en français ; guillemets doublés, retours à la ligne dans les cellules). */
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = "", q = false;
@@ -17,7 +17,7 @@ function parseCsv(text: string): string[][] {
       else if (c === '"') q = false;
       else cell += c;
     } else if (c === '"') q = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === ";") { row.push(cell); cell = ""; }
     else if (c === "\r" && text[i + 1] === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
     else cell += c;
   }
