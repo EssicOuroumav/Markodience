@@ -18,14 +18,9 @@ describe("retrait du code inutilisé", () => {
   });
 
   it("plus aucune référence dans le code de l'application", () => {
-    const files = ["app", "components", "lib"].flatMap((d) => walk(join(root, d))).filter((f) => !f.endsWith("codeMort.test.ts"));
+    const files = ["app", "components", "lib", "scripts"].flatMap((d) => walk(join(root, d))).filter((f) => !f.endsWith("codeMort.test.ts"));
     const hits = files.filter((f) => /JourneyBar|JourneyRestore|lib\/journey|\.\/journey"|api\/editorial\/validation/.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
-  });
-
-  it("le script de sécurité qui visait l'ancienne route accepte qu'elle n'existe plus (404)", () => {
-    const src = readFileSync(join(root, "scripts", "access-control.mjs"), "utf8");
-    expect(src).toMatch(/editorial\/validation[\s\S]{0,200}v\.s === 404/);
   });
 
   it("chaque onglet garde sa propre page (la page générique n'était plus utilisée)", () => {

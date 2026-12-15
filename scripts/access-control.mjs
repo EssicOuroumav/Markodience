@@ -76,8 +76,6 @@ try {
     const r = await gen(b, body);
     check(`/api/generate ${name} sur l'objet de A : refusé (404 ou 403)`, r.s === 404 || r.s === 403, `${r.s} ${JSON.stringify(r.j)}`);
   }
-  const v = await api(b, "/api/editorial/validation", { entry_id: entryId, action: "validate" });
-  check("validation d'une entrée éditoriale de A : refusée", v.s === 404 || v.s === 403, `${v.s}`);
   check("l'entrée de A n'a pas été modifiée", (await sb(`/rest/v1/editorial_entries?id=eq.${entryId}&select=validation_status`)).j?.[0]?.validation_status !== "valide");
   const exp = await (await web(b, "/api/account/export")).text();
   check("l'export de B ne contient aucune donnée de A", !exp.includes(SECRET) && !exp.includes(a.id));
@@ -107,7 +105,7 @@ try {
   const adminPage = await web(d, "/admin"); check("témoin : l'administrateur voit /admin", adminPage.status === 200, `${adminPage.status}`);
 
   console.log("\n— Sans connexion —");
-  for (const [m, p] of [["POST", "/api/generate"], ["POST", "/api/checkout"], ["POST", "/api/admin/action"], ["POST", "/api/account/delete"], ["GET", "/api/account/export"], ["POST", "/api/editorial/validation"]]) {
+  for (const [m, p] of [["POST", "/api/generate"], ["POST", "/api/checkout"], ["POST", "/api/admin/action"], ["POST", "/api/account/delete"], ["GET", "/api/account/export"]]) {
     const r = await web(null, p, { method: m, headers: J, body: m === "POST" ? "{}" : undefined }); check(`${m} ${p} sans session : 401`, r.status === 401, `${r.status}`);
   }
   { // Limitation de débit : une rafale de décisions avec de faux liens finit par recevoir 429 (jamais d'information sur le lien)
