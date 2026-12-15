@@ -222,7 +222,7 @@ export default function IdentityTab({
           <div className="glass-float flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4 shadow-pop">
             <p className="flex items-center gap-2 text-[14px] text-ink-secondary"><ShieldCheck size={17} className="text-success" />Vos réponses restent privées et servent uniquement à générer votre identité.</p>
             <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer mon identité de marque</button>
-            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vous pouvez renseigner votre marque à la main dans l'import. " />}
+            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vos piliers, votre ligne éditoriale et votre calendrier se remplissent à la main, sans elle. " />}
           </div>
         </div>
       </section>

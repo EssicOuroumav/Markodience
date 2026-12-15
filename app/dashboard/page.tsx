@@ -95,7 +95,7 @@ export default async function DashboardHome() {
           </div>
           <Link href={aiAvailable() ? "/dashboard/plan" : "/dashboard/editorial"} className="relative mt-5 flex items-center gap-3 rounded-2xl border border-white/70 bg-white/80 px-4 py-3 transition hover:bg-white hover:shadow-card">
             <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-white"><Sparkles size={17} /></span>
-            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{!aiAvailable() ? "Importer un plan" : ov.planBuilt ? "Mettre à jour le plan avec l'IA" : "Construire mon plan avec l'IA"}</span><span className="caption">Diagnostic, stratégie, calendrier, règles</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{!aiAvailable() ? "Importer un plan" : ov.planBuilt ? "Mettre à jour le plan avec l'IA" : "Construire mon plan avec l'IA"}</span><span className="caption">{aiAvailable() ? "Diagnostic, stratégie, calendrier, règles" : "Piliers, semaines, publications et indicateurs depuis un fichier"}</span></span>
             <ChevronRight size={16} className="text-ink-secondary" />
           </Link>
         </article>

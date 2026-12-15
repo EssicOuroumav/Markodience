@@ -22,7 +22,7 @@ export function NoAiNotice({ what, manual }: { what: string; manual?: string }) 
   return (
     <p role="note" className="rounded-2xl border border-black/10 bg-white px-4 py-3 text-[14px] text-ink-secondary">
       {what} {manual ? `${manual} ` : "Saisir à la main reste possible. "}
-      <Link href="/dashboard/editorial" className="font-semibold text-accent underline">Importer un plan</Link> remplit aussi les écrans d&apos;un coup.
+      <Link href="/dashboard/editorial" className="font-semibold text-accent underline">Importer un plan</Link> (depuis la Ligne éditoriale) remplit piliers, semaines, publications et indicateurs d&apos;un coup.
     </p>
   );
 }
