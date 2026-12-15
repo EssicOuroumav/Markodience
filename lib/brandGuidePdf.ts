@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { parseFoundations, parseVisualGuide } from "./identity";
 import { normalizeObjectives } from "./objectives";
 import { accentFrom, parseHex } from "./theme";
-import { drawLogo } from "./pdfLogo";
+import { drawLogo, logoSize } from "./pdfLogo";
 
 export type BrandGuideInput = {
   brandName: string;
@@ -56,17 +56,11 @@ export function buildBrandGuidePdf({ brandName, color, identity, pillars = [], t
 
   // Couverture
   doc.setFillColor(...ACCENT).rect(0, 0, pageW, 110, "F");
-  // Logo sur un cartouche blanc, en haut à gauche de la couverture
-  if (logo) {
-    try {
-      const p = doc.getImageProperties(logo);
-      if (p.width > 0 && p.height > 0) {
-        doc.setFillColor(255, 255, 255).roundedRect(MARGIN - 3, 15, 46, 28, 3, 3, "F");
-        if (!drawLogo(doc, logo, MARGIN, 18)) doc.setFillColor(...ACCENT).rect(MARGIN - 3, 15, 46, 28, "F");
-      }
-    } catch {
-      // logo illisible : couverture sans logo
-    }
+  // Logo sur un cartouche blanc, en haut à gauche de la couverture (seulement s'il est lisible)
+  const logoFit = logoSize(doc, logo);
+  if (logoFit) {
+    doc.setFillColor(255, 255, 255).roundedRect(MARGIN - 3, 15, logoFit.w + 6, logoFit.h + 6, 3, 3, "F");
+    drawLogo(doc, logo, MARGIN, 18);
   }
   doc.setFont("helvetica", "bold").setFontSize(30).setTextColor(255, 255, 255);
   doc.text(doc.splitTextToSize(name, width) as string[], MARGIN, 60);

@@ -58,4 +58,33 @@ describe("logo de la marque dans les PDF", () => {
     expect(zip.match(/logo(,| })/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(read("app/dashboard/brands/page.tsx")).toMatch(/logo_url: p\.logo_url/);
   });
+
+  it("le logo est dessiné une seule fois, sur la première page, sans dépasser 40 × 22 mm (guide et rapport)", () => {
+    const pillars = Array.from({ length: 30 }, (_, i) => ({ name: `Pilier ${i}`, description: "Texte ".repeat(40) }));
+    const docs = [
+      buildBrandGuidePdf({ brandName: "Civ'Art", color: "#6b21a8", identity: null, pillars, logo: PNG }),
+      buildKpiPdf({ brandName: "Civ'Art", month: "2026-11", data: {} as KpiPdfInput["data"], logo: PNG }),
+    ];
+    const MM = 72 / 25.4; // points par millimètre
+    for (const doc of docs) {
+      const pages = (doc.internal as unknown as { pages: (string[] | null)[] }).pages.slice(1).map((p) => (p ?? []).join("\n"));
+      const draws = pages.map((p) => [...p.matchAll(/([\d.]+) 0 0 ([\d.]+) [\d.-]+ [\d.-]+ cm\s*\/I\d+ Do/g)]);
+      expect(draws[0], "première page").toHaveLength(1);
+      expect(draws.slice(1).flat(), "autres pages").toHaveLength(0);
+      const [, w, h] = draws[0][0];
+      expect(Number(w) / MM).toBeLessThanOrEqual(40.01);
+      expect(Number(h) / MM).toBeLessThanOrEqual(22.01);
+      expect(Number(h)).toBeGreaterThan(0);
+    }
+  });
+
+  it("logo WEBP : converti en PNG pour le PDF ; conversion impossible : pas de logo, pas d'erreur", async () => {
+    const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38]);
+    const res = async () => new Response(webp, { status: 200, headers: { "content-type": "image/webp" } });
+    let seen: Uint8Array | null = null;
+    expect(await loadLogoForPdf("https://x.test/l.webp", res, async (b) => { seen = b; return PNG; })).toBe(PNG);
+    expect(seen).not.toBeNull();
+    expect(await loadLogoForPdf("https://x.test/l.webp", res, async () => { throw new Error("canvas"); })).toBeNull();
+    expect(await loadLogoForPdf("https://x.test/l.webp", res, async () => null)).toBeNull();
+  });
 });

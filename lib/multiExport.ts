@@ -46,12 +46,12 @@ export async function buildClientsZip(supabase: SupabaseClient, brands: Brand[],
   for (const [i, b] of brands.entries()) {
     const dir = zip.folder(folders[i]);
     if (!dir) continue;
-    const logo = await loadLogoForPdf(b.logo_url);
-    const [{ data: id }, { data: pillars }, { data: tone }, { data: report }] = await Promise.all([
+    const [{ data: id }, { data: pillars }, { data: tone }, { data: report }, logo] = await Promise.all([
       supabase.from("brand_identity").select("positioning, target_segments, visual_palette, marketing_objectives, foundations, visual_guide").eq("brand_profile_id", b.id).maybeSingle(),
       supabase.from("content_pillars").select("name, description, examples").eq("brand_profile_id", b.id),
       supabase.from("tone_voice").select("do_list, dont_list").eq("brand_profile_id", b.id).maybeSingle(),
       supabase.from("kpi_reports").select("data, submitted_at").eq("brand_profile_id", b.id).eq("month", month).maybeSingle(),
+      loadLogoForPdf(b.logo_url),
     ]);
     if (id?.positioning) dir.file(brandGuideFileName(b.name), buildBrandGuidePdf({ brandName: b.name, color: b.primary_color, identity: id, pillars: pillars ?? [], tone, footer, logo }).output("arraybuffer"));
     const parsed = report ? kpiData.safeParse(report.data) : null;

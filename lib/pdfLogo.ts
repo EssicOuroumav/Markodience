@@ -13,15 +13,25 @@ export function fitLogo(width: number, height: number): { w: number; h: number }
   return { w: round(width * s), h: round(height * s) };
 }
 
-/** Dessine le logo s'il est lisible et renvoie sa taille ; logo absent ou illisible : rien n'est dessiné, null. */
-export function drawLogo(doc: jsPDF, logo: string | null | undefined, x: number, y: number): { w: number; h: number } | null {
+/** Taille du logo dans le PDF s'il est lisible ; logo absent ou illisible : null. */
+export function logoSize(doc: jsPDF, logo: string | null | undefined): { w: number; h: number; type: string } | null {
   if (!logo) return null;
   try {
     const p = doc.getImageProperties(logo);
     const size = fitLogo(p.width, p.height);
-    if (!size) return null;
-    doc.addImage(logo, p.fileType, x, y, size.w, size.h);
-    return size;
+    return size ? { ...size, type: p.fileType } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Dessine le logo s'il est lisible et renvoie sa taille ; logo absent ou illisible : rien n'est dessiné, null. */
+export function drawLogo(doc: jsPDF, logo: string | null | undefined, x: number, y: number): { w: number; h: number } | null {
+  const size = logoSize(doc, logo);
+  if (!size || !logo) return null;
+  try {
+    doc.addImage(logo, size.type, x, y, size.w, size.h);
+    return { w: size.w, h: size.h };
   } catch {
     return null;
   }
@@ -48,7 +58,11 @@ async function webpToPng(bytes: Uint8Array): Promise<string | null> {
  * Charge le logo de la marque pour un PDF (adresse publique du stockage).
  * Toute erreur (adresse vide, réponse en erreur, format inconnu) renvoie null : le PDF se fait sans logo.
  */
-export async function loadLogoForPdf(url: string | null | undefined, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+export async function loadLogoForPdf(
+  url: string | null | undefined,
+  fetchImpl: typeof fetch = fetch,
+  convertWebp: (bytes: Uint8Array) => Promise<string | null> = webpToPng,
+): Promise<string | null> {
   if (!url) return null;
   try {
     const res = await fetchImpl(url);
@@ -59,7 +73,7 @@ export async function loadLogoForPdf(url: string | null | undefined, fetchImpl: 
     const isWebp = String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" && String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP";
     if (isPng) return `data:image/png;base64,${toBase64(bytes)}`;
     if (isJpeg) return `data:image/jpeg;base64,${toBase64(bytes)}`;
-    if (isWebp) return await webpToPng(bytes);
+    if (isWebp) return await convertWebp(bytes);
     return null;
   } catch {
     return null;
