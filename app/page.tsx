@@ -11,6 +11,7 @@ import { ILLUSTRATIONS, type IllustrationName } from "@/components/illustrations
 import FaqSection from "@/components/FaqSection";
 import { faqJsonLd } from "@/lib/faq";
 import { PLANS } from "@/lib/plans";
+import { FEATURES, PLAN_BULLETS, priceLine } from "@/lib/offer";
 import { createClient } from "@/lib/supabase/server";
 
 const LINKS = [
@@ -20,14 +21,6 @@ const LINKS = [
   { href: "#faq", label: "FAQ" },
 ];
 
-const FEATURES: { art: IllustrationName; title: string; text: string }[] = [
-  { art: "pillars", title: "Piliers de contenu", text: "Les grands thèmes qui donnent de la cohérence à chacune de vos publications, avec la part de chacun." },
-  { art: "calendar", title: "Ligne éditoriale", text: "Une trame hebdomadaire par réseau, que vous écrivez à la main ou que vous importez depuis un fichier." },
-  { art: "calendar", title: "Calendrier", text: "Vos publications semaine par semaine, avec légende, statut et export pour votre agenda." },
-  { art: "identity", title: "Stratégie organique", text: "Des actions sans budget publicitaire, à ajouter, ordonner et cocher une fois faites." },
-  { art: "chart", title: "Performance", text: "Vos indicateurs saisis chaque mois, leurs tendances et un rapport PDF prêt à envoyer." },
-  { art: "audit", title: "Audit", text: "Une note sur 100 pour votre présence en ligne, avec les priorités d’amélioration." },
-];
 
 const PERSONAS = [
   { key: "aspirant", art: PersonaAspirant, alt: "Une aspirante community manager apprend à structurer sa première marque", title: "Aspirants et entrepreneurs solo", text: "Vous gérez votre première marque, la vôtre ou celle d’un premier client, et vous voulez être guidé.", points: ["Questions simples, stratégie générée", "Aucune expertise préalable requise", "Démarrage gratuit"] },
@@ -42,11 +35,6 @@ const STEPS = [
 ];
 
 
-const PLAN_BULLETS: Record<"gratuit" | "pro" | "agence", string[]> = {
-  gratuit: ["1 profil de marque", "Identité, piliers, tonalité", "Exports avec filigrane"],
-  pro: ["Jusqu’à 3 profils de marque", "Audit, ligne éditoriale, calendrier, performance, import de plan", "Workflow de validation", "Exports sans filigrane"],
-  agence: ["Jusqu’à 10 profils de marque", "Tout le palier Pro", "Marque blanche et export multi-clients", "Facturé par licence, 2 minimum"],
-};
 
 export default async function Home(props: { searchParams: Promise<{ compte?: string }> }) {
   const { compte } = await props.searchParams;
@@ -179,7 +167,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
             </Reveal>
             <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f, i) => {
-                const Art = ILLUSTRATIONS[f.art];
+                const Art = ILLUSTRATIONS[f.art as IllustrationName];
                 return (
                   <Reveal as="article" key={f.title} delay={(i % 4) * 80} className="card group flex flex-col !p-5">
                     <div className="rounded-2xl bg-canvas p-3 transition duration-300 group-hover:bg-accent-soft"><Art className="mx-auto h-36 w-full" /></div>
@@ -249,10 +237,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
                   <Reveal as="article" key={id} delay={i * 110} className={`relative flex flex-col rounded-[28px] p-8 ${featured ? "bg-night text-white shadow-pop md:-my-4" : "card-flat"}`}>
                     {featured && <span className="absolute -top-3 left-8 rounded-pill bg-accent px-3 py-1 text-[12px] font-semibold text-white">Recommandé</span>}
                     <h3 className="text-[22px]">{p.label}</h3>
-                    <p className="mt-4 text-[40px] font-semibold leading-none tracking-[-0.03em]">
-                      {id === "gratuit" ? "0" : id === "pro" ? "12 000" : "18 000"}
-                      <span className={`ml-1.5 text-[16px] font-normal ${featured ? "text-white/60" : "text-ink-secondary"}`}>XOF{id === "gratuit" ? "" : id === "pro" ? " / mois" : " / licence / mois"}</span>
-                    </p>
+                    <p className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.02em]">{priceLine(id)}</p>
                     <ul className="mt-7 flex-1 space-y-3">
                       {PLAN_BULLETS[id].map((b) => (
                         <li key={b} className="flex items-start gap-2.5 text-[16px]"><Check size={18} strokeWidth={2.6} className={`mt-0.5 shrink-0 ${featured ? "text-[#7cb8ff]" : "text-accent"}`} />{b}</li>

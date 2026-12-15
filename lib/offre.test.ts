@@ -29,7 +29,8 @@ describe("offre publique", () => {
     expect(page).toContain("priceLine(");
     expect(page).toContain("PLAN_BULLETS");
     expect(page).toContain('href="/signup"');
-    expect(read("app/sitemap.ts")).toContain("/tarifs");
+    expect(read("app/sitemap.ts")).toContain("PUBLIC_PAGES");
+    expect(read("lib/site.ts")).toMatch(/PUBLIC_PAGES[\s\S]*"\/tarifs"/);
   });
 
   it("l'accueil et les cartes de prix lisent la même offre", () => {
@@ -55,8 +56,9 @@ describe("offre publique", () => {
     const page = read("app/page.tsx");
     const hero = page.indexOf("<h1");
     expect(hero).toBeGreaterThan(0);
-    const firstSignup = page.indexOf('href="/signup"', hero);
-    expect(firstSignup).toBeGreaterThan(hero);
-    expect(firstSignup - hero).toBeLessThan(1500);
+    expect(page).toContain('const startHref = signedIn ? "/dashboard" : "/signup";');
+    const firstCta = page.indexOf("href={startHref}", hero);
+    expect(firstCta).toBeGreaterThan(hero);
+    expect(firstCta - hero).toBeLessThan(1500);
   });
 });
