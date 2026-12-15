@@ -28,11 +28,11 @@ describe("cartes de prix aux couleurs de la marque", () => {
     expect(featured).not.toMatch(/night|#0|#1[0-9a-f]{5}\b|black/i);
   });
 
-  it("Gratuit et Agence : fond blanc et liseré haut de la couleur de la marque", () => {
+  it("Gratuit et Agence : fond blanc, sans liseré haut", () => {
     const tier = rule(".plan-card-tier");
     expect(tier).not.toBeNull();
     expect(tier).toMatch(/background(-color)?:\s*#fff/);
-    expect(tier).toMatch(/border-top:\s*4px solid rgb\(var\(--rgb-accent\)\)/);
+    expect(tier).not.toMatch(/border-top/); // liseré retiré à la demande du propriétaire (voir cartesPrixEmblemes.test.ts)
   });
 
   it("dans le tableau de bord, le titre de la carte Pro reste blanc malgré la règle des titres", () => {

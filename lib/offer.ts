@@ -29,10 +29,26 @@ export function priceLine(id: PlanId): string {
   return p.price ? `${formatXof(p.price)} / mois` : formatXof(0);
 }
 
-/** Carte de prix : Pro en dégradé de la couleur de la marque active (Markodience hors tableau de bord), les autres claires avec un liseré. */
+/** Carte de prix : Pro en dégradé de la couleur de la marque active (Markodience hors tableau de bord), Gratuit blanche, Agence teintée. */
 export function planCardClass(id: PlanId): string {
-  return id === "pro" ? "plan-card plan-card-featured" : "plan-card plan-card-tier";
+  if (id === "pro") return "plan-card plan-card-featured";
+  return id === "agence" ? "plan-card plan-card-tier plan-card-agence" : "plan-card plan-card-tier";
 }
+
+/** Emblème de chaque palier (nom de l'icône) : la pousse, l'étincelle, l'équipe. */
+export const PLAN_EMBLEM = { gratuit: "Sprout", pro: "Sparkles", agence: "Users" } as const;
+
+const BTN = "inline-flex w-full items-center justify-center rounded-pill px-5 py-3 text-[16px] font-semibold transition disabled:opacity-60";
+/** Bouton de la carte Gratuit : contour de la couleur de la marque. */
+export const PLAN_BUTTON_OUTLINE = `${BTN} border-2 border-accent bg-transparent text-accent hover:bg-accent-soft`;
+/** Bouton de la carte Agence : plein, couleur de la marque, sans dégradé. */
+export const PLAN_BUTTON_SOLID = `${BTN} bg-accent text-white hover:bg-accent-strong`;
 
 /** Bouton posé sur la carte Pro : blanc, texte de la couleur de la marque. */
 export const PLAN_BUTTON_ON_FEATURED = "inline-flex w-full items-center justify-center rounded-pill bg-white px-5 py-3 text-[16px] font-semibold text-accent shadow-sm transition hover:bg-white/90 disabled:opacity-60";
+
+/** Bouton d'une carte de prix selon le palier. */
+export function planButtonClass(id: PlanId): string {
+  if (id === "pro") return PLAN_BUTTON_ON_FEATURED;
+  return id === "agence" ? PLAN_BUTTON_SOLID : PLAN_BUTTON_OUTLINE;
+}
