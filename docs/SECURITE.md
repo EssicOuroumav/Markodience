@@ -21,7 +21,7 @@ Faite le 2026-10-19 sur le code et la base de production (lecture seule), après
 ## 3. Points d'entrée publics (sans session)
 | Route | Protection | Preuve |
 |---|---|---|
-| `/`, `/login`, `/signup`, pages légales, robots, sitemap | publiques par conception | `check:launch` |
+| `/`, `/tarifs`, `/login`, `/signup`, `/invitation/…`, pages légales, robots, sitemap | publiques par conception | `check:launch` (codes de réponse), `check:ready` (informations légales) |
 | `/validation/<lien>` et `POST /api/validation/decide` | jeton de 256 bits (empreinte seule en base), page neutre pour lien faux/expiré/désactivé, limite 120 / 10 min par IP | `test:access` (rafale → 404 puis 429) |
 | `POST /api/payments/webhook` | statut relu chez le prestataire (jamais cru), limite 300 / 10 min, exclu du pare-feu | `test:security`, 160 requêtes sans 429 |
 | `GET /api/cron/*` | secret comparé à temps constant, 401 sinon, exclus du pare-feu | `test:access`, relecture du code |

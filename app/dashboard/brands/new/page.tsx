@@ -7,7 +7,8 @@ import { getDashboardContext } from "@/lib/brand";
 import { canCreateProfile } from "@/lib/plans";
 
 export default async function NewBrandPage() {
-  const { profiles, plan, owner, user } = await getDashboardContext();
+  const { profiles, plan, owner, user, team } = await getDashboardContext();
+  if (team) redirect("/dashboard/brands");
   if (!owner && !canCreateProfile(plan, profiles.length)) redirect("/dashboard/upgrade?reason=profiles");
   return (
     <div className="mx-auto max-w-xl space-y-8">

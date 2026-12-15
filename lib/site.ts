@@ -7,4 +7,4 @@ export const SITE_DESCRIPTION =
   "Structurez la stratégie de vos marques : identité, piliers de contenu, ligne éditoriale, audit et reporting, générés avec l’IA et pensés pour l’Afrique de l’Ouest francophone.";
 
 /** Pages publiques référencées (plan du site). */
-export const PUBLIC_PAGES = ["/", "/signup", "/login", "/cgu", "/confidentialite", "/mentions-legales"] as const;
+export const PUBLIC_PAGES = ["/", "/tarifs", "/signup", "/login", "/cgu", "/confidentialite", "/mentions-legales"] as const;

@@ -12,6 +12,7 @@
     "test:security": "node --env-file=.env.local scripts/rls-smoke.mjs",
     "test:access": "node --env-file=.env.local scripts/access-control.mjs",
     "check:launch": "node scripts/launch-check.mjs",
+    "check:ready": "node scripts/ready-check.mjs",
     "db:backup": "node --env-file=.env.local scripts/backup.mjs"
   },
   "dependencies": {
@@ -29,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
