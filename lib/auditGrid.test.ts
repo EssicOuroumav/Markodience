@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AUDIT_CRITERIA, gridReport, saveGridAudit } from "./auditGrid";
 import { auditOutput } from "./ai/schemas";
-import { auditSeries } from "./auditTrend";
+import { auditScoreParts, auditSeries } from "./auditTrend";
 import type { Db } from "./manualEntry";
 
 const all = (n: number) => Object.fromEntries(AUDIT_CRITERIA.map((c) => [c.id, n]));
@@ -79,6 +79,7 @@ describe("enregistrement et suivi dans le temps", () => {
     expect(rows[0]).toMatchObject({ brand_profile_id: "B1" });
     const s = auditSeries(rows as { id: string; created_at: string; report_data: unknown }[]);
     expect(s[0]).toMatchObject({ network: "Instagram", delta: 10, last: { score: 90 } });
+    expect(auditScoreParts(s)).toEqual([{ network: "Instagram", text: "Instagram 90/100 (+10)", tone: "up" }]);
   });
 
   it("palier gratuit : refus avec le message habituel", async () => {
@@ -98,6 +99,16 @@ describe("écrans", () => {
   it("Performance affiche le dernier score d'audit par réseau et son évolution", () => {
     const page = readFileSync(join(process.cwd(), "app", "dashboard", "kpi", "page.tsx"), "utf8");
     expect(page).toContain("auditSeries(");
+    expect(page).toContain("auditScoreParts(auditBy)");
     expect(page).toContain("audits");
+  });
+});
+
+describe("texte des scores d'audit", () => {
+  it("un seul audit : pas d'évolution ; évolution nulle : +0 neutre ; baisse", () => {
+    const pt = (score: number, i: number) => ({ id: `x${i}`, date: `2027-0${i}-01`, score });
+    expect(auditScoreParts([{ network: "Facebook", points: [pt(70, 1)], delta: null, last: pt(70, 1) }])[0]).toMatchObject({ text: "Facebook 70/100", tone: "none" });
+    expect(auditScoreParts([{ network: "Facebook", points: [], delta: 0, last: pt(70, 2) }])[0]).toMatchObject({ text: "Facebook 70/100 (0)", tone: "flat" });
+    expect(auditScoreParts([{ network: "Facebook", points: [], delta: -5, last: pt(65, 2) }])[0]).toMatchObject({ text: "Facebook 65/100 (-5)", tone: "down" });
   });
 });

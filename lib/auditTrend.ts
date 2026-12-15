@@ -17,3 +17,12 @@ export function auditSeries(rows: { id: string; created_at: string; report_data:
     })
     .sort((a, b) => b.points.length - a.points.length || a.network.localeCompare(b.network));
 }
+
+/** Une ligne lisible par réseau : « Instagram 90/100 (+10) ». Évolution absente pour un seul audit. */
+export function auditScoreParts(series: AuditSeries[]): { network: string; text: string; tone: "up" | "down" | "flat" | "none" }[] {
+  return series.map((a) => ({
+    network: a.network,
+    text: `${a.network} ${a.last.score}/100${a.delta === null ? "" : ` (${a.delta > 0 ? "+" : ""}${a.delta})`}`,
+    tone: a.delta === null ? "none" : a.delta > 0 ? "up" : a.delta < 0 ? "down" : "flat",
+  }));
+}

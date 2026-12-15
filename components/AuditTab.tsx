@@ -41,8 +41,14 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
     setGridError(null);
     if (!network) return setGridError("Choisissez d'abord le réseau audité, en haut de la page.");
     setGridSaving(true);
-    const r = await saveGridAudit(supabase, brandId, network, grid);
-    setGridSaving(false);
+    let r: Awaited<ReturnType<typeof saveGridAudit>>;
+    try {
+      r = await saveGridAudit(supabase, brandId, network, grid);
+    } catch {
+      r = { ok: false, error: "La connexion a été coupée : la grille n'est pas enregistrée, réessayez." };
+    } finally {
+      setGridSaving(false);
+    }
     if (!r.ok) return setGridError(r.error);
     setAudits((a) => [r.row, ...a]);
     setCurrent(r.row);

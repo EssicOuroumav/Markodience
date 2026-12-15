@@ -5,7 +5,7 @@ import { getDashboardContext } from "@/lib/brand";
 import { lockedView } from "@/lib/gate";
 import { footerBrand } from "@/lib/whiteLabel";
 import PageHeader from "@/components/PageHeader";
-import { auditSeries } from "@/lib/auditTrend";
+import { auditScoreParts, auditSeries } from "@/lib/auditTrend";
 import { kpiRead } from "@/lib/plan/schemas";
 import { PLANS } from "@/lib/plans";
 import { customIndicators, normalizeObjectives } from "@/lib/objectives";
@@ -31,8 +31,8 @@ export default async function KpiPage() {
       <PageHeader tab="kpi" />
       <p className="mb-6 text-[15px] text-ink-secondary">
         <span className="font-semibold text-ink">Dernier score d&apos;audit : </span>
-        {auditBy.length === 0 ? <Link href="/dashboard/audit" className="text-accent underline">aucun audit, faites le premier</Link> : auditBy.map((a, i) => (
-          <span key={a.network}>{i > 0 && " · "}{a.network} {a.last.score}/100{a.delta !== null && <span className={a.delta < 0 ? "text-danger" : "text-success"}> ({a.delta >= 0 ? "+" : ""}{a.delta})</span>}</span>
+        {auditBy.length === 0 ? <Link href="/dashboard/audit" className="text-accent underline">aucun audit, faites le premier</Link> : auditScoreParts(auditBy).map((a, i) => (
+          <span key={a.network} className={a.tone === "down" ? "text-danger" : a.tone === "up" ? "text-success" : ""}>{i > 0 && " · "}{a.text}</span>
         ))}
       </p>
       <PerformanceTab key={`perf-${active.id}`} brandId={active.id} initialDefs={(defs as KpiDefinition[]) ?? []} initialValues={((vals ?? []) as KpiValue[]).map((v) => ({ ...v, value: Number(v.value) }))} initialActions={(acts as KpiAction[]) ?? []} planIndicators={planned.success ? planned.data.rows.map((r) => r.indicator) : []} />
