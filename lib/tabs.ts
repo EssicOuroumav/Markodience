@@ -24,10 +24,10 @@ export const TABS = [
 export const VISIBLE_TABS = TABS.filter((t) => !("hidden" in t));
 
 /**
- * Menu : les six outils du quotidien, dans l'ordre de travail. Tout le reste (Ma marque, plan, assistant, médiathèque…)
+ * Menu : Ma marque (cibles comprises) puis les outils du quotidien, dans l'ordre du parcours de l'accueil. Le reste (plan, assistant, médiathèque…)
  * n'est pas supprimé : les pages et leurs données restent accessibles par leur adresse ; le plan se lance depuis la vue d'ensemble.
  */
-export const MENU_SLUGS = ["pillars", "editorial", "posts", "organic", "kpi", "audit"] as const;
+export const MENU_SLUGS = ["identity", "audit", "pillars", "editorial", "posts", "organic", "kpi"] as const;
 
 export type TabSlug = (typeof TABS)[number]["slug"];
 

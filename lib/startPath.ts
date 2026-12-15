@@ -6,7 +6,7 @@ export type StartStep = { n: number; slug: TabSlug | "fiche"; title: string; why
 const STEPS: { slug: TabSlug | "fiche"; title: string; why: string }[] = [
   { slug: "fiche", title: "Présenter la marque", why: "Secteur, présentation en deux phrases, site et réseaux." },
   { slug: "identity", title: "Ma marque", why: "Mission, valeurs, positionnement et objectifs de la communication." },
-  { slug: "personas", title: "Cibles", why: "À qui la marque parle : besoins, freins, ce qui les fait agir." },
+  { slug: "personas", title: "Cibles", why: "À qui la marque parle : besoins, freins, ce qui les fait agir (dans Ma marque)." },
   { slug: "audit", title: "Audit de l'existant", why: "Où en sont vos réseaux aujourd'hui : un score et des priorités." },
   { slug: "pillars", title: "Piliers de contenu", why: "Les grands thèmes dont la marque parle, reliés aux objectifs." },
   { slug: "editorial", title: "Ligne éditoriale", why: "Quoi publier, sur quel réseau et quel jour de la semaine." },
@@ -20,7 +20,7 @@ export function startPath(a: { brandId: string; presented: boolean; done: Partia
     return {
       ...s,
       n: i + 1,
-      href: s.slug === "fiche" ? `/dashboard/brands/${a.brandId}` : `/dashboard/${s.slug}`,
+      href: s.slug === "fiche" ? `/dashboard/brands/${a.brandId}` : s.slug === "personas" ? "/dashboard/brand#cibles" : `/dashboard/${s.slug}`,
       done: !locked && (s.slug === "fiche" ? a.presented : !!a.done[s.slug]),
       locked,
     };

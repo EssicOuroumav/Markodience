@@ -4,6 +4,12 @@ import { deadlineFor, deadlineState, monthStart, type DeadlineState } from "@/li
 import { hasFeature, type Feature } from "@/lib/plans";
 import type { TabSlug } from "@/lib/tabs";
 
+/** Les cibles sont décrites : une cible nommée dans Ma marque (section Cibles prioritaires) ou une persona. */
+export function hasTargets(segments: unknown, personaCount: number | null | undefined): boolean {
+  if ((personaCount ?? 0) > 0) return true;
+  return Array.isArray(segments) && segments.some((s) => typeof (s as { name?: unknown })?.name === "string" && (s as { name: string }).name.trim() !== "");
+}
+
 export type ProgressStep = { slug: TabSlug; label: string; done: boolean; feature: Feature };
 
 /** État d'avancement de la marque active : partagé par la barre latérale et la vue d'ensemble (une seule série de requêtes). */
@@ -11,7 +17,7 @@ export const getBrandProgress = cache(async () => {
   const { supabase, active, plan } = await getDashboardContext();
   const month = monthStart(new Date());
   const [identity, pillars, tone, lines, audit, kpi, brand, guides, rules, kpiEver, posts, personas] = await Promise.all([
-    supabase.from("brand_identity").select("positioning, visual_guide").eq("brand_profile_id", active.id).maybeSingle(),
+    supabase.from("brand_identity").select("positioning, visual_guide, target_segments").eq("brand_profile_id", active.id).maybeSingle(),
     supabase.from("content_pillars").select("id", { count: "exact", head: true }).eq("brand_profile_id", active.id),
     supabase.from("tone_voice").select("do_list").eq("brand_profile_id", active.id).maybeSingle(),
     supabase.from("editorial_lines").select("id, channel").eq("brand_profile_id", active.id),
@@ -30,7 +36,7 @@ export const getBrandProgress = cache(async () => {
 
   const steps: ProgressStep[] = [
     { slug: "identity", label: "Identité de marque", done: !!identity.data?.positioning, feature: "identity" },
-    { slug: "personas", label: "Cibles & personas", done: (personas.count ?? 0) > 0, feature: "identity" },
+    { slug: "personas", label: "Cibles & personas", done: hasTargets(identity.data?.target_segments, personas.count), feature: "identity" },
     { slug: "charter", label: "Charte graphique", done: !!identity.data?.visual_guide, feature: "identity" },
     { slug: "pillars", label: "Piliers de contenu", done: (pillars.count ?? 0) > 0, feature: "pillars" },
     { slug: "tone", label: "Tonalité & voix", done: !!tone.data?.do_list, feature: "tone" },
