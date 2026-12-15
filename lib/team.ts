@@ -33,13 +33,21 @@ export const isInviteToken = (t: string | null | undefined) => /^[A-Za-z0-9_-]{2
  * Ce que montrent Mon compte et Mon palier. Un membre d'équipe ne voit ni l'achat, ni l'abonnement,
  * ni la suppression du compte (il quitte d'abord l'équipe), ni les invitations.
  */
-export function accountView({ owner, team, plan }: { owner: boolean; team: unknown; plan: string }) {
+export function accountView({ owner, team, plan, subPlan }: { owner: boolean; team: unknown; plan: string; subPlan?: string | null }) {
   const member = Boolean(team);
+  // Le propriétaire voit tout en Agence, mais n'invite que s'il s'est attribué un vrai abonnement Agence (la base l'exige).
+  const agence = owner ? subPlan === "agence" : plan === "agence";
   return {
     canDelete: !owner && !member,
     canLeave: member,
-    showTeamPanel: plan === "agence" && !member && !owner,
+    showTeamPanel: agence && !member,
     showPricing: !member,
     showSubscription: !member,
   };
+}
+
+/** Note du propriétaire sans abonnement Agence enregistré : comment obtenir le panneau Équipe. */
+export function ownerTeamNote({ owner, team, subPlan }: { owner: boolean; team: unknown; subPlan?: string | null }): string | null {
+  if (!owner || team || subPlan === "agence") return null;
+  return "Pour inviter des personnes, attribuez-vous le palier Agence dans Administration > Utilisateurs (2 licences ou plus) : le panneau Équipe apparaîtra ici.";
 }
