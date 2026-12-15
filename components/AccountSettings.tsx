@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import LeaveTeamButton from "./LeaveTeamButton";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Download, KeyRound, ShieldCheck, Trash2, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { DELETE_PHRASE } from "@/lib/account";
 import { validatePassword } from "@/lib/password";
 
-type Props = { email: string; fullName: string; phone: string; canDelete: boolean };
+type Props = { email: string; fullName: string; phone: string; canDelete: boolean; canLeave?: boolean };
 
 function Card({ Icon, title, text, children, tone = "accent" }: { Icon: typeof User; title: string; text?: string; children: React.ReactNode; tone?: "accent" | "danger" }) {
   return (
@@ -24,7 +25,7 @@ function Card({ Icon, title, text, children, tone = "accent" }: { Icon: typeof U
 const Msg = ({ ok, text }: { ok: boolean; text: string | null }) =>
   text ? <p role={ok ? "status" : "alert"} className={`mt-4 flex items-center gap-2 rounded-2xl px-4 py-3 text-[15px] ${ok ? "bg-success/12" : "bg-danger/10"}`}>{ok && <Check size={16} strokeWidth={3} className="text-success" />}{text}</p> : null;
 
-export default function AccountSettings({ email, fullName, phone, canDelete }: Props) {
+export default function AccountSettings({ email, fullName, phone, canDelete, canLeave = false }: Props) {
   const router = useRouter();
   const supabase = createClient();
 
@@ -129,6 +130,8 @@ export default function AccountSettings({ email, fullName, phone, canDelete }: P
             {delMsg && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-[15px]">{delMsg}</p>}
             <button type="button" onClick={deleteAccount} disabled={deleting} className="mt-6 inline-flex items-center gap-2 rounded-pill bg-danger px-6 py-3 text-[16px] font-medium text-white transition hover:brightness-95 disabled:opacity-50"><Trash2 size={17} />{deleting ? "Suppression…" : "Supprimer définitivement mon compte"}</button>
           </>
+        ) : canLeave ? (
+          <LeaveTeamButton />
         ) : (
           <p className="text-[15px] text-ink-secondary">Le compte propriétaire ne peut pas être supprimé depuis cette page.</p>
         )}

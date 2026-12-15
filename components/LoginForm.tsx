@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { safeLoginNext } from "@/lib/auth-redirect";
 
-export default function LoginForm({ notice }: { notice?: string }) {
+export default function LoginForm({ notice, next }: { notice?: string; next?: string }) {
   const router = useRouter();
   const supabase = createClient();
   const [email, setEmail] = useState("");
@@ -25,7 +26,7 @@ export default function LoginForm({ notice }: { notice?: string }) {
       setError("Email ou mot de passe incorrect.");
       return;
     }
-    router.push("/dashboard");
+    router.push(safeLoginNext(next));
     router.refresh();
   }
 

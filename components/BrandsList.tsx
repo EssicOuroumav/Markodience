@@ -10,7 +10,7 @@ import type { BrandProfile } from "@/types";
 import BrandLogo, { type Shape } from "./BrandLogo";
 import { setActiveBrandCookie } from "./BrandSwitcher";
 
-type Props = { profiles: BrandProfile[]; activeId: string; canAdd: boolean; limitText: string };
+type Props = { profiles: BrandProfile[]; activeId: string; canAdd: boolean; limitText: string; userId?: string };
 
 function BrandHead({ p, isActive }: { p: BrandProfile; isActive: boolean }) {
   const [shape, setShape] = useState<Shape | null>(null);
@@ -30,7 +30,7 @@ function BrandHead({ p, isActive }: { p: BrandProfile; isActive: boolean }) {
   );
 }
 
-export default function BrandsList({ profiles, activeId, canAdd, limitText }: Props) {
+export default function BrandsList({ profiles, activeId, canAdd, limitText, userId }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,9 +74,11 @@ export default function BrandsList({ profiles, activeId, canAdd, limitText }: Pr
                   <button type="button" className="btn-primary flex-1 !py-2.5 !text-[15px]" onClick={() => open(p.id)}>Ouvrir cette marque <ArrowRight size={16} /></button>
                 )}
                 <Link href={`/dashboard/brands/${p.id}`} className="btn-ghost !px-3 text-ink-secondary hover:text-ink" title="Modifier cette marque" aria-label={`Modifier ${p.name}`}><Pencil size={17} /></Link>
+                {(!userId || p.user_id === userId) && (
                 <button type="button" className="btn-ghost !px-3 text-ink-secondary hover:text-danger disabled:cursor-not-allowed disabled:opacity-40" disabled={profiles.length <= 1} title={profiles.length <= 1 ? "Au moins une marque est requise" : "Supprimer cette marque"} aria-label={`Supprimer ${p.name}`} onClick={() => remove(p)}>
                   <Trash2 size={17} />
                 </button>
+                )}
               </div>
             </li>
           );
