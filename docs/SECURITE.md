@@ -54,3 +54,9 @@ RLS partout ; clé de service absente du navigateur ; routes planifiées et webh
 
 ## 7. Ce que cette revue n'a pas couvert
 Pas d'essai d'intrusion externe (OWASP ZAP à faire) ; pas de test avec la vraie IA ni de paiement réel ; comportement de Supabase Auth non audité ; appareils et navigateurs réels non testés ; relecture du code limitée aux points listés (pas de relecture ligne à ligne des 600 fichiers).
+
+## 8. Contrôle des dépendances du 2026-12-15
+- Avant : `npm audit --omit=dev` signalait 5 failles (2 hautes : dompurify et vite ; 3 moyennes : Next.js, glob, minimatch). La commande de la CI (`--audit-level=high`) échouait.
+- Après mise à jour dans la plage de `package.json` (aucune version majeure) : Next.js 16.5.1, dompurify 3.5.1, vite 8.4.3. La commande de la CI réussit (code 0).
+- Reste : 5 avis de gravité moyenne, tous dans `glob` / `minimatch`, atteints par la chaîne de construction de Sentry (outil de développement, non livré aux visiteurs). La correction demande une version majeure de Sentry : à traiter dans un lot à part.
+
