@@ -3,7 +3,7 @@
 # Même chaîne que .github/workflows/ci.yml. Aucun secret, aucune base réelle : le site se construit avec de fausses valeurs.
 # Durée visée : moins de 5 minutes. Code de sortie 0 = tout est vert.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(git rev-parse --show-toplevel)"
 
 étape() { printf '\n== %s ==\n' "$1"; }
 
