@@ -1,4 +1,7 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "./posts";
+
+export type Db = SupabaseClient;
 
 /** Part d'un pilier (en pourcentage) : entier entre 0 et 100. Une valeur hors limites est ramenée à la limite, avec un message. */
 export function clampPct(raw: number | string): { value: number; message: string | null } {
@@ -36,4 +39,61 @@ export function weekFromDate(periodStart: string, startDate: string, existingWee
 /** Dernier jour de la semaine `week` d'une période qui commence à `periodStart`. */
 export function weekEnd(periodStart: string, week: number): string {
   return addDays(periodStart, week * 7 - 1);
+}
+
+/** Ajoute un pilier à la main (sans IA). La part est bornée entre 0 et 100 ; `message` le dit quand elle a été ramenée. */
+export async function createPillar<T = Record<string, unknown>>(
+  db: Db,
+  brandId: string,
+  name: string,
+  pct: number,
+  columns = "*",
+): Promise<{ ok: true; pillar: T; message: string | null } | { ok: false; error: string }> {
+  const c = clampPct(pct);
+  const { data, error } = await db
+    .from("content_pillars")
+    .insert({ brand_profile_id: brandId, name: name.trim() || "Nouveau pilier", description: "", examples: [], pct: c.value, status: "hypothese" })
+    .select(columns)
+    .single();
+  if (error || !data) return { ok: false, error: error?.code === "42501" ? "Ajouter un pilier demande un palier payant." : "Le pilier n'a pas pu être ajouté." };
+  return { ok: true, pillar: data as T, message: c.message };
+}
+
+type WeekLine = { id: string; period_start: string | null; period_end: string | null };
+
+/**
+ * Ajoute une semaine à la main à une ligne éditoriale. Le numéro de semaine vient de la date (la semaine 1 commence au début de la période) ;
+ * la fin de période est prolongée si la semaine la dépasse. Rien n'est enregistré si la date est refusée.
+ */
+export async function createWeek<T = Record<string, unknown> & { week_number: number | null }>(
+  db: Db,
+  line: WeekLine,
+  existingWeeks: number[],
+  startDate: string,
+  theme: string,
+  columns = "*",
+): Promise<
+  | { ok: true; entry: T; newPeriodEnd: string | null; note: string | null; warning: string | null }
+  | { ok: false; error: string }
+> {
+  const start = line.period_start ?? new Date().toISOString().slice(0, 10);
+  const r = weekFromDate(start, startDate, existingWeeks);
+  if (!r.ok) return r;
+  const { data, error } = await db
+    .from("editorial_entries")
+    .insert({ editorial_line_id: line.id, week_number: r.week, position: r.week, theme: theme.trim() || `Semaine ${r.week}`, status: "a_venir" })
+    .select(columns)
+    .single();
+  if (error || !data) return { ok: false, error: error?.code === "42501" ? "Ajouter une semaine demande un palier payant." : "La semaine n'a pas pu être ajoutée." };
+  const weekStart = addDays(start, (r.week - 1) * 7);
+  const note = startDate.trim() === weekStart ? null : `La date ${startDate.trim()} tombe dans la semaine ${r.week}, qui commence le ${weekStart} : c'est cette semaine qui est ajoutée.`;
+  const end = weekEnd(start, r.week);
+  let newPeriodEnd: string | null = null;
+  let warning: string | null = null;
+  if (!line.period_end || end > line.period_end) {
+    const { error: e2 } = await db.from("editorial_lines").update({ period_end: end }).eq("id", line.id);
+    if (e2) warning = "La semaine est enregistrée, mais la fin de la période n'a pas pu être prolongée : elle peut ne pas apparaître dans tout le calendrier.";
+    else newPeriodEnd = end;
+  }
+  return { ok: true, entry: data as T, newPeriodEnd, note, warning };
 }

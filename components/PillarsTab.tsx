@@ -11,7 +11,7 @@ import { notifyProgress } from "@/lib/progressEvents";
 import EditableText from "./EditableText";
 import EmptyState from "./EmptyState";
 import GenerateError from "./GenerateError";
-import { clampPct } from "@/lib/manualEntry";
+import { clampPct, createPillar } from "@/lib/manualEntry";
 import PageHeader from "./PageHeader";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -125,9 +125,12 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
 
   async function add() {
     setSave("saving");
-    const { data, error: err } = await supabase.from("content_pillars").insert({ brand_profile_id: brandId, name: "Nouveau pilier", description: "", examples: [], pct: 0, status: "hypothese" }).select(COLUMNS).single();
-    if (err || !data) return setSave("error");
-    setPillars((ps) => [...ps, data as Pillar]);
+    const r = await createPillar<Pillar>(supabase, brandId, "Nouveau pilier", 0, COLUMNS);
+    if (!r.ok) {
+      setError(r.error);
+      return setSave("error");
+    }
+    setPillars((ps) => [...ps, r.pillar]);
     setSave("saved");
   }
 
@@ -195,7 +198,7 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="num inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-[13px] font-semibold text-accent">{String(i + 1).padStart(2, "0")}</span>
                     <div className="flex items-center gap-2">
-                      <label className="flex items-center gap-1 text-[13px] text-ink-secondary">Part <input type="number" min={0} max={100} aria-label={`Part de ${p.name}`} className="input !w-[68px] !py-1 text-center" value={p.pct ?? 0} onChange={(e) => setPillars((ps) => ps.map((x) => (x.id === p.id ? { ...x, pct: Number(e.target.value) } : x)))} onBlur={(e) => { const c = clampPct(e.target.value); setPctNote(c.message ? `${p.name || "Ce pilier"} : ${c.message}` : null); patch(p.id, { pct: c.value }); }} /> %</label>
+                      <label className="flex items-center gap-1 text-[13px] text-ink-secondary">Part <input type="number" min={0} max={100} aria-label={`Part de ${p.name}`} className="input !w-[68px] !py-1 text-center" value={p.pct ?? 0} onChange={(e) => { setPctNote(null); setPillars((ps) => ps.map((x) => (x.id === p.id ? { ...x, pct: Number(e.target.value) } : x))); }} onBlur={(e) => { const c = clampPct(e.target.value); setPctNote(c.message ? `${p.name || "Ce pilier"} : ${c.message}` : null); patch(p.id, { pct: c.value }); }} /> %</label>
                       <button type="button" aria-pressed={p.status === "valide"} onClick={() => patch(p.id, { status: p.status === "valide" ? "hypothese" : "valide" })} className={`rounded-pill px-3 py-1 text-[12px] font-semibold ${p.status === "valide" ? "bg-success/20 text-ink" : "bg-black/[0.06] text-ink-secondary"}`}>{p.status === "valide" ? "Validé" : "Hypothèse"}</button>
                     </div>
                   </div>

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { addDays } from "@/lib/posts";
 import { periodRange, type EntryStatus, type PeriodMonths } from "@/lib/editorial";
-import { weekEnd, weekFromDate } from "@/lib/manualEntry";
+import { createWeek } from "@/lib/manualEntry";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
@@ -69,6 +69,7 @@ export default function EditorialTab({
   const [save, setSave] = useState<SaveState>("idle");
   const [weekDate, setWeekDate] = useState("");
   const [weekTheme, setWeekTheme] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -150,25 +151,16 @@ export default function EditorialTab({
   async function addWeek() {
     if (!active) return;
     setError(null);
-    const start = active.period_start ?? new Date().toISOString().slice(0, 10);
-    const r = weekFromDate(start, weekDate, lineEntries.map((e) => e.week_number ?? 0));
-    if (!r.ok) return setError(r.error);
+    setNotice(null);
     setSave("saving");
-    const { data, error: err } = await supabase
-      .from("editorial_entries")
-      .insert({ editorial_line_id: active.id, week_number: r.week, position: r.week, theme: weekTheme.trim() || `Semaine ${r.week}`, status: "a_venir" })
-      .select(ENTRY_COLUMNS)
-      .single();
-    if (err || !data) {
-      setSave("error");
-      return setError(err?.code === "42501" ? "Ajouter une semaine demande un palier payant." : "La semaine n'a pas pu être ajoutée.");
+    const r = await createWeek<Entry>(supabase, active, lineEntries.map((e) => e.week_number ?? 0), weekDate, weekTheme, ENTRY_COLUMNS);
+    if (!r.ok) {
+      setSave(r.error.includes("palier") ? "error" : "idle");
+      return setError(r.error);
     }
-    setEntries((es) => [...es, data as Entry]);
-    const end = weekEnd(start, r.week);
-    if (!active.period_end || end > active.period_end) {
-      const { error: e2 } = await supabase.from("editorial_lines").update({ period_end: end }).eq("id", active.id);
-      if (!e2) setLines((ls) => ls.map((l) => (l.id === active.id ? { ...l, period_end: end } : l)));
-    }
+    setEntries((es) => [...es, r.entry]);
+    if (r.newPeriodEnd) setLines((ls) => ls.map((l) => (l.id === active.id ? { ...l, period_end: r.newPeriodEnd } : l)));
+    setNotice(r.warning ?? r.note);
     setWeekDate("");
     setWeekTheme("");
     setSave("saved");
@@ -274,12 +266,13 @@ export default function EditorialTab({
 
       {lines.length === 0 && !adding && (
         <div className="mt-6">
-          <EmptyState illustration="calendar" title="Ajoutez votre premier canal" text="Facebook, Instagram, TikTok… Chaque canal a sa propre ligne éditoriale, générée à partir de vos piliers.">
+          <EmptyState illustration="calendar" title="Ajoutez votre premier canal" text="Facebook, Instagram, TikTok… Chaque canal a sa propre ligne éditoriale, saisie à la main ou générée avec l'IA (option).">
             <button type="button" className="btn-primary" onClick={() => setAdding(true)}>+ Ajouter un canal</button>
           </EmptyState>
         </div>
       )}
 
+      {notice && <p role="status" className="caption mt-3 text-warning">{notice}</p>}
       {error && <GenerateError message={error} onRetry={active && lineEntries.length === 0 ? generateLine : () => setError(null)} />}
 
       {active && !adding && (
