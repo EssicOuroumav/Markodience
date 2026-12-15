@@ -289,6 +289,12 @@ h1, h2, h3 {
   letter-spacing: -0.01em;
   color: rgb(var(--rgb-deep));
 }
+/* Titre posé sur un fond sombre (carte Pro) : toujours blanc, quelle que soit la couleur de la marque active. */
+.studio .bg-night h1,
+.studio .bg-night h2,
+.studio .bg-night h3 {
+  color: #fff;
+}
 .studio .eyebrow {
   font-size: 12px;
   font-weight: 700;
