@@ -1,5 +1,6 @@
 "use client";
 
+import CopyTextButton from "@/components/calendar/CopyTextButton";
 import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Plus, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -159,7 +160,7 @@ export default function CalendarTab({ brandId, brandName = "", weeks, initialPos
         <details className="relative">
           <summary className="btn-secondary cursor-pointer list-none">Exporter</summary>
           <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl bg-white p-2 shadow-card-hover">
-            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("csv", e.currentTarget.closest("details"))}>Tableur (CSV)<span className="caption block">Excel, Buffer, Meta Business Suite</span></button>
+            <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("csv", e.currentTarget.closest("details"))}>Tableur (CSV)<span className="caption block">Excel, Google Sheets</span></button>
             <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-[14px] hover:bg-black/5" onClick={(e) => download("ics", e.currentTarget.closest("details"))}>Agenda (ICS)<span className="caption block">Google Agenda, Outlook, Calendrier</span></button>
             <p className="caption px-3 pb-1 pt-2">Seules les publications affichées (filtres en cours) sont exportées.</p>
           </div>
@@ -258,17 +259,18 @@ export default function CalendarTab({ brandId, brandName = "", weeks, initialPos
       {view === "liste" && (
         <div className="card-flat mt-4 overflow-x-auto !p-0">
           <table className="w-full min-w-[720px] text-left text-[14px]">
-            <thead><tr className="caption border-b hairline"><th className="px-4 py-3">Date</th><th className="py-3 pr-3">Réseau</th><th className="py-3 pr-3">Format</th><th className="py-3 pr-3">Publication</th><th className="py-3 pr-3">Responsable</th><th className="py-3 pr-4">Statut</th></tr></thead>
+            <thead><tr className="caption border-b hairline"><th className="px-4 py-3">Date</th><th className="py-3 pr-3">Réseau</th><th className="py-3 pr-3">Format</th><th className="py-3 pr-3">Publication</th><th className="py-3 pr-3">Responsable</th><th className="py-3 pr-3">Statut</th><th className="py-3 pr-4"><span className="sr-only">Texte</span></th></tr></thead>
             <tbody>
               {upcomingFirst.slice(0, limit).map((p) => (
                 <tr key={p.id} className="cursor-pointer border-b hairline last:border-0 hover:bg-canvas" onClick={() => setOpenId(p.id)}>
                   <td className="num px-4 py-3 font-medium">{p.scheduled_date ? p.scheduled_date.split("-").reverse().join("/") : "—"}</td>
                   <td className="py-3 pr-3">{p.channel ?? "—"}</td><td className="py-3 pr-3 text-ink-secondary">{p.format ?? "—"}</td>
                   <td className="max-w-[420px] truncate py-3 pr-3">{postTitle(p)}</td><td className="py-3 pr-3 text-ink-secondary">{p.assignee ?? "—"}</td>
-                  <td className="py-3 pr-4"><span className={`rounded-pill px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_CLS[p.status]}`}>{POST_STATUS_LABEL[p.status]}</span></td>
+                  <td className="py-3 pr-3"><span className={`rounded-pill px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_CLS[p.status]}`}>{POST_STATUS_LABEL[p.status]}</span></td>
+                  <td className="py-3 pr-4 text-right"><CopyTextButton post={p} /></td>
                 </tr>
               ))}
-              {upcomingFirst.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-ink-secondary">Aucune publication avec ces filtres.</td></tr>}
+              {upcomingFirst.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-ink-secondary">Aucune publication avec ces filtres.</td></tr>}
             </tbody>
           </table>
           {upcomingFirst.length > limit && <div className="border-t hairline p-3"><button type="button" className="btn-secondary" onClick={() => setLimit((l) => l + LIST_STEP)}>Afficher {Math.min(LIST_STEP, upcomingFirst.length - limit)} publications de plus</button></div>}

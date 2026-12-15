@@ -1,6 +1,6 @@
 import { POST_STATUS_LABEL, type PostStatus } from "./posts";
 
-/** Export du calendrier : CSV (tableur, Buffer, Meta Business Suite) et ICS (agenda). */
+/** Export du calendrier : CSV au point-virgule (Excel en français, Google Sheets) et ICS (agenda). */
 type Opt = string | null | undefined;
 export type ExportPost = { id: string; scheduled_date?: Opt; channel?: Opt; pillar?: Opt; format?: Opt; idea?: Opt; hook?: Opt; caption?: Opt; status: string };
 
@@ -10,13 +10,13 @@ export const CSV_HEADER = ["date", "réseau", "pilier", "format", "idée", "accr
 const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 const cell = (v: string | null | undefined) => {
   const s = safe(v ?? "");
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[";,\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 const statusLabel = (s: string) => POST_STATUS_LABEL[s as PostStatus] ?? s;
 
 export function postsToCsv(posts: ExportPost[]): string {
-  const lines = [CSV_HEADER.join(",")];
-  for (const p of posts) lines.push([p.scheduled_date, p.channel, p.pillar, p.format, p.idea, p.hook, p.caption, statusLabel(p.status)].map(cell).join(","));
+  const lines = [CSV_HEADER.join(";")];
+  for (const p of posts) lines.push([p.scheduled_date, p.channel, p.pillar, p.format, p.idea, p.hook, p.caption, statusLabel(p.status)].map(cell).join(";"));
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
