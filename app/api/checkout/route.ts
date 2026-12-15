@@ -5,12 +5,15 @@ import { createAdminClient } from "@/lib/payments/admin";
 import { appUrl, getProvider } from "@/lib/payments";
 import { PLANS, normalizeSeats, priceFor } from "@/lib/plans";
 import { rateLimit, tooMany } from "@/lib/rateLimit";
+import { rejectCrossOrigin } from "@/lib/sameOrigin";
 
 const body = z.object({ plan: z.enum(["pro", "agence"]), seats: z.number().int().optional() });
 
 const fail = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status });
 
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail(401, "Connexion requise.");

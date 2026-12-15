@@ -6,6 +6,7 @@ import { DELETE_PHRASE, purgeUserFiles } from "@/lib/account";
 import { createAdminClient } from "@/lib/payments/admin";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rateLimit";
+import { rejectCrossOrigin } from "@/lib/sameOrigin";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,8 @@ const reply = (status: number, error: string) => NextResponse.json({ ok: false, 
 
 /** Suppression définitive du compte et de toutes ses données. Exige le mot de passe et la saisie d'une phrase de confirmation. */
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !user.email) return reply(401, "Connexion requise.");

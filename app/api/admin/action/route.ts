@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/payments/admin";
 import { addMonths } from "@/lib/editorial";
 import { normalizeSeats } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
+import { rejectCrossOrigin } from "@/lib/sameOrigin";
 
 const uuid = z.string().uuid();
 const body = z.discriminatedUnion("action", [
@@ -17,6 +18,8 @@ const body = z.discriminatedUnion("action", [
 const reply = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status });
 
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   // 404 volontaire pour les non-administrateurs.
