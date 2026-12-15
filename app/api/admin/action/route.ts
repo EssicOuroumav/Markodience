@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/payments/admin";
 import { addMonths } from "@/lib/editorial";
 import { normalizeSeats } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
+import { rejectCrossOrigin } from "@/lib/sameOrigin";
 
 const uuid = z.string().uuid();
 const body = z.discriminatedUnion("action", [
@@ -17,6 +18,8 @@ const body = z.discriminatedUnion("action", [
 const reply = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status });
 
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   // 404 volontaire pour les non-administrateurs.
@@ -36,7 +39,7 @@ export async function POST(request: Request) {
   if (req.action === "set_plan") {
     const start = new Date().toISOString().slice(0, 10);
     const seats = req.plan === "agence" ? normalizeSeats("agence", req.seats ?? 2) : 1;
-    if (seats === null) return reply(400, "Le palier Agence demande entre 2 et 50 sièges.");
+    if (seats === null) return reply(400, "Le palier Agence demande entre 2 et 50 licences.");
     const end = req.plan === "gratuit" || !req.months ? null : addMonths(start, req.months);
     const { error } = await admin.from("subscriptions").upsert(
       { user_id: req.user_id, plan: req.plan, seats, status: "active", payment_provider: "admin", current_period_start: start, current_period_end: end, renewal_date: end },

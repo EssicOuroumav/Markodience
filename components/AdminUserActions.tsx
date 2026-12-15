@@ -45,7 +45,7 @@ export default function AdminUserActions({ userId, plan, banned, isSelf }: Props
             </label>
           </div>
           {target === "agence" && (
-            <label className="caption block">Sièges
+            <label className="caption block">Licences
               <input type="number" min={2} max={50} className="input !mt-1 !px-3 !py-2 !text-[14px]" value={seats} onChange={(e) => setSeats(e.target.value)} />
             </label>
           )}

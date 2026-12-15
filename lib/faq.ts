@@ -66,7 +66,7 @@ export const FAQ: FaqCategory[] = [
     items: [
       {
         q: "Quels sont les tarifs ?",
-        a: `Le palier ${g.label} est à 0 XOF. Le palier ${p.label} coûte ${formatXof(p.price ?? 0)} par mois. Le palier ${a.label} coûte ${formatXof(a.pricePerSeat ?? 0)} par siège et par mois, avec ${a.minSeats} sièges minimum. Tous les prix sont en francs CFA.`,
+        a: `Le palier ${g.label} est à 0 XOF. Le palier ${p.label} coûte ${formatXof(p.price ?? 0)} par mois. Le palier ${a.label} coûte ${formatXof(a.pricePerSeat ?? 0)} par licence et par mois, avec ${a.minSeats} licences minimum. Tous les prix sont en francs CFA.`,
       },
       {
         q: "Que contient chaque palier ?",

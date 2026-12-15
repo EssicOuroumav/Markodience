@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "marque": {
+    "nom": "Atelier Exemple",
+    "secteur": "Médias et divertissement",
+    "mission": "Aider les petites entreprises d'Abidjan à raconter leur travail en images.",
+    "slogan": "Votre travail, bien montré.",
+    "ton": {
+      "faire": ["Parler simplement", "Montrer le travail en cours", "Remercier les clients"],
+      "eviter": ["Le jargon", "Les promesses sans preuve"]
+    }
+  },
+  "piliers": [
+    { "nom": "Avant/Après", "part": 30, "role": "preuve", "description": "Montrer une transformation en deux images.", "exemples": ["Carrousel", "Reel"] },
+    { "nom": "Coulisses", "part": 25, "role": "transparence", "description": "Le travail en train de se faire.", "exemples": ["Story", "Reel"] },
+    { "nom": "Conseils", "part": 25, "role": "pedagogie", "description": "Un conseil utile par publication.", "exemples": ["Carrousel"] },
+    { "nom": "Offre et appel", "part": 20, "role": "appel", "description": "Inviter à passer commande.", "exemples": ["Post image"] }
+  ],
+  "reseaux": [
+    {
+      "nom": "Instagram",
+      "frequence": "4 publications par semaine",
+      "format_prioritaire": "Reel et carrousel",
+      "heures": "12h30 et 18h30",
+      "regles": [
+        { "titre": "Légende", "texte": "Trois lignes au maximum, puis un appel clair." }
+      ],
+      "semaine_type": [
+        { "jour": "Lundi", "pilier": "Conseils", "format": "Carrousel", "idee": "Un conseil de la semaine", "accroche": "Le conseil qui change tout" },
+        { "jour": "Jeudi", "pilier": "Avant/Après", "format": "Reel", "idee": "Une transformation", "accroche": "Avant, après" }
+      ],
+      "series": [
+        { "nom": "Le jeudi des transformations", "jours": ["Jeudi"], "description": "Chaque jeudi, un avant/après." }
+      ],
+      "semaines": [
+        {
+          "debut": "2027-03-01",
+          "theme": "Lancement de la saison",
+          "publications": [
+            { "date": "2027-03-01", "pilier": "Conseils", "format": "Carrousel", "idee": "Trois erreurs de logo à éviter", "accroche": "Votre logo fait-il cette erreur ?", "legende": "Trois erreurs que l'on voit tous les jours, et comment les corriger." },
+            { "date": "2027-03-04", "pilier": "Avant/Après", "format": "Reel", "idee": "Refonte d'une enseigne de quartier", "accroche": "Avant, après : une enseigne" },
+            { "date": "2027-03-05", "pilier": "Coulisses", "format": "Story", "idee": "Une journée à l'atelier", "accroche": "Dans les coulisses" }
+          ]
+        },
+        {
+          "debut": "2027-03-08",
+          "theme": "Les clients parlent",
+          "publications": [
+            { "date": "2027-03-08", "pilier": "Offre et appel", "format": "Post image", "idee": "Réserver sa place pour avril", "accroche": "Il reste trois places" },
+            { "date": "2027-03-11", "pilier": "Avant/Après", "format": "Carrousel", "idee": "Un menu de restaurant refait", "accroche": "Le menu qui donne faim" }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Facebook",
+      "frequence": "2 publications par semaine",
+      "format_prioritaire": "Post image",
+      "heures": "19h",
+      "regles": [
+        { "titre": "Ton", "texte": "Plus posé qu'Instagram, un peu plus de texte." },
+        { "titre": "Réponses", "texte": "Répondre à tout commentaire sous 24 heures." }
+      ],
+      "semaines": [
+        {
+          "debut": "2027-03-01",
+          "theme": "Lancement de la saison",
+          "publications": [
+            { "date": "2027-03-02", "pilier": "Conseils", "format": "Post image", "idee": "Préparer un brief pour un graphiste", "accroche": "Le brief en cinq lignes" },
+            { "date": "2027-03-05", "pilier": "Coulisses", "format": "Post image", "idee": "L'équipe au travail", "accroche": "Qui fait quoi à l'atelier" }
+          ]
+        }
+      ]
+    }
+  ],
+  "leviers_organiques": [
+    { "nom": "Répondre aux commentaires", "action": "Répondre à chaque commentaire dans les 24 heures.", "frequence": "Chaque jour" },
+    { "nom": "Collaborations", "action": "Proposer une publication commune à un client satisfait.", "frequence": "Une fois par mois" }
+  ],
+  "indicateurs": [
+    { "nom": "Abonnés Instagram", "unite": "abonnés", "objectif": 1500 },
+    { "nom": "Messages reçus", "unite": "messages", "objectif": 40 }
+  ]
+}

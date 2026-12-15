@@ -4,7 +4,9 @@ import { UploadCloud, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
+import { AUDIT_CRITERIA, saveGridAudit } from "@/lib/auditGrid";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
 import GenerateError from "./GenerateError";
@@ -22,6 +24,7 @@ const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day:
 
 export default function AuditTab({ brandId, initial }: { brandId: string; initial: AuditRow[] }) {
   const supabase = createClient();
+  const ai = useAiAvailable();
   const [audits, setAudits] = useState<AuditRow[]>(initial);
   const [network, setNetwork] = useState<AuditNetwork | null>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -30,6 +33,27 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
   const [error, setError] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [current, setCurrent] = useState<AuditRow | null>(null);
+  const [grid, setGrid] = useState<Record<string, number>>({});
+  const [gridError, setGridError] = useState<string | null>(null);
+  const [gridSaving, setGridSaving] = useState(false);
+
+  async function saveGrid() {
+    setGridError(null);
+    if (!network) return setGridError("Choisissez d'abord le réseau audité, en haut de la page.");
+    setGridSaving(true);
+    let r: Awaited<ReturnType<typeof saveGridAudit>>;
+    try {
+      r = await saveGridAudit(supabase, brandId, network, grid);
+    } catch {
+      r = { ok: false, error: "La connexion a été coupée : la grille n'est pas enregistrée, réessayez." };
+    } finally {
+      setGridSaving(false);
+    }
+    if (!r.ok) return setGridError(r.error);
+    setAudits((a) => [r.row, ...a]);
+    setCurrent(r.row);
+    setGrid({});
+  }
   const auditId = useRef<string>(crypto.randomUUID());
   const uploaded = useRef<string[] | null>(null);
   const previews = useRef<string[]>([]);
@@ -151,10 +175,30 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
 
       {error && <GenerateError message={error} onRetry={run} />}
 
-      <button type="button" className="btn-primary mt-6" disabled={picked.length === 0 || !network || loading} onClick={run}>
+      <button type="button" className="btn-primary mt-6" disabled={picked.length === 0 || !network || loading || !ai} title={ai ? undefined : AI_OFF_TITLE} onClick={run}>
         {loading ? "Analyse en cours…" : network ? `Lancer l'audit ${network}` : "Lancer l'audit"}
       </button>
+      {!ai && <div className="mt-3"><NoAiNotice what="L'analyse automatique des captures n'est pas disponible pour le moment." manual="Remplissez la grille à la main ci-dessous. " /></div>}
       {picked.length > 0 && !network && <p className="caption mt-2">Choisissez le réseau ci-dessus pour lancer l&apos;audit.</p>}
+
+      <details className="mt-8" open={!ai}>
+        <summary className="cursor-pointer text-[17px] font-semibold">Grille à la main (sans IA)</summary>
+        <p className="mt-2 max-w-3xl text-[15px] text-ink-secondary">Notez chaque critère de 0 (absent) à 5 (excellent) pour le réseau choisi en haut. Le score sur 100 et les priorités d&apos;amélioration sont calculés tout de suite.</p>
+        <ul className="mt-4 divide-y hairline">
+          {AUDIT_CRITERIA.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
+              <span className="min-w-[220px] flex-1"><span className="block text-[15px] font-medium">{c.label}</span><span className="caption">{c.hint}</span></span>
+              <div role="radiogroup" aria-label={`Note pour ${c.label}`} className="flex gap-1">
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={grid[c.id] === n} onClick={() => setGrid((g) => ({ ...g, [c.id]: n }))} className={`h-9 w-9 rounded-lg border text-[14px] font-semibold ${grid[c.id] === n ? "border-accent bg-accent text-white" : "border-black/10 bg-white"}`}>{n}</button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {gridError && <p role="alert" className="mt-3 text-[15px] text-danger">{gridError}</p>}
+        <button type="button" className="btn-primary mt-4" disabled={gridSaving} onClick={saveGrid}>{gridSaving ? "Enregistrement…" : network ? `Enregistrer la grille ${network}` : "Enregistrer la grille"}</button>
+      </details>
 
       {current && (
         <div className="mt-10">

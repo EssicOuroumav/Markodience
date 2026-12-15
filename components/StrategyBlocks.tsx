@@ -54,7 +54,7 @@ export function NetworkInfo({ profile, eyebrow }: { profile: NetworkStage; eyebr
       </div>
       <div className="rounded-2xl border border-warning/30 bg-warning/15 p-5">
         <h3 className="text-[17px] font-semibold text-warning">{profile.rules_title}</h3>
-        <ul className="mt-3 space-y-2 text-[15px]">{profile.rules.map((r) => <li key={r.label}>— <span className="font-semibold">{r.label} :</span> {r.text}</li>)}</ul>
+        <ul className="mt-3 space-y-2 text-[15px]">{profile.rules.map((r, i) => <li key={`${i}-${r.label}`}>— <span className="font-semibold">{r.label} :</span> {r.text}</li>)}</ul>
       </div>
       <p className="rounded-2xl border border-success/30 bg-success/10 px-5 py-3.5 text-[15px]"><span className="font-semibold text-success">Méthode :</span> {profile.method}</p>
     </div>

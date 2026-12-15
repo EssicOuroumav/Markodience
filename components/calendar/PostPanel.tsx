@@ -9,8 +9,8 @@ import EditableText from "../EditableText";
 const NETWORKS = ["Facebook", "Instagram", "TikTok", "YouTube", "LinkedIn", "WhatsApp", "Site web"];
 
 /** Fiche complète d'une publication, dans un panneau latéral : tout se modifie en place. */
-export default function PostPanel({ post, onClose, onPatch, onDelete, onWrite, writing }: {
-  post: Post; onClose: () => void; onPatch: (id: string, p: Partial<Post>) => void; onDelete: (id: string) => void; onWrite: (p: Post) => void; writing: boolean;
+export default function PostPanel({ post, onClose, onPatch, onDelete, onWrite, aiOff, writing }: {
+  post: Post; onClose: () => void; onPatch: (id: string, p: Partial<Post>) => void; onDelete: (id: string) => void; onWrite: (p: Post) => void; aiOff?: boolean; writing: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export default function PostPanel({ post, onClose, onPatch, onDelete, onWrite, w
         )}
 
         {!post.caption && (post.idea || post.hook) ? (
-          <button type="button" className="btn-primary mt-4" disabled={writing} onClick={() => onWrite(post)}><Sparkles size={16} />{writing ? "Rédaction…" : "Rédiger la légende avec l'IA"}</button>
+          <button type="button" className="btn-primary mt-4" disabled={writing || aiOff} title={aiOff ? "Indisponible : la génération par l'IA n'est pas configurée sur ce serveur." : undefined} onClick={() => onWrite(post)}><Sparkles size={16} />{writing ? "Rédaction…" : "Rédiger la légende avec l'IA"}</button>
         ) : null}
         <div className="mt-3 space-y-1">
           <p className="caption px-2 font-semibold uppercase tracking-[0.08em]">Légende</p>

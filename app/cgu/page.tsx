@@ -29,7 +29,7 @@ export default function Cgu() {
         <ul>
           <li><strong>{g.label}</strong> : {formatXof(0)}. {g.maxProfiles} profil de marque, identité, piliers et tonalité, jusqu&apos;à {g.aiDailyLimit} générations par jour.</li>
           <li><strong>{p.label}</strong> : {formatXof(p.price ?? 0)} par mois. Jusqu&apos;à {p.maxProfiles} profils, tous les onglets, jusqu&apos;à {p.aiDailyLimit} générations par jour.</li>
-          <li><strong>{a.label}</strong> : {formatXof(a.pricePerSeat ?? 0)} par siège et par mois, {a.minSeats} sièges minimum. Jusqu&apos;à {a.maxProfiles} profils, jusqu&apos;à {a.aiDailyLimit} générations par jour.</li>
+          <li><strong>{a.label}</strong> : {formatXof(a.pricePerSeat ?? 0)} par licence et par mois, {a.minSeats} licences minimum. Jusqu&apos;à {a.maxProfiles} profils, jusqu&apos;à {a.aiDailyLimit} générations par jour.</li>
         </ul>
         <p>Les prix sont exprimés en francs CFA (XOF). L&apos;éditeur peut les modifier ; le prix applicable est celui affiché au moment du paiement.</p>
       </Section>

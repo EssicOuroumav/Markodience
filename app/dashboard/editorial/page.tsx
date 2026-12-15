@@ -1,7 +1,7 @@
 import EditorialTab, { type Entry, type Line } from "@/components/EditorialTab";
 import { getDashboardContext } from "@/lib/brand";
 import { lockedView } from "@/lib/gate";
-import { networkStage } from "@/lib/plan/schemas";
+import { networkRead } from "@/lib/plan/schemas";
 import type { LineRow } from "@/components/editorial/LineView";
 
 export default async function EditorialPage() {
@@ -17,7 +17,7 @@ export default async function EditorialPage() {
     supabase.from("content_pillars").select("name, role").eq("brand_profile_id", active.id),
   ]);
   const { data: strategy } = await supabase.from("brand_strategy").select("networks").eq("brand_profile_id", active.id).maybeSingle();
-  const profiles = Object.fromEntries(Object.entries((strategy?.networks ?? {}) as Record<string, { profile?: unknown }>).flatMap(([k, v]) => { const p = networkStage.safeParse(v?.profile); return p.success ? [[k, p.data]] : []; }));
+  const profiles = Object.fromEntries(Object.entries((strategy?.networks ?? {}) as Record<string, { profile?: unknown }>).flatMap(([k, v]) => { const p = networkRead.safeParse(v?.profile); return p.success ? [[k, p.data]] : []; }));
   const ids = (lines ?? []).map((l) => l.id);
   const { data: entries } = ids.length
     ? await supabase
@@ -28,10 +28,11 @@ export default async function EditorialPage() {
   return (
     <EditorialTab
       key={active.id}
+      pillarCount={pillarCount ?? 0}
+      brand={{ name: active.name, sector: active.sector, about: active.about, pillars: (pillarRows ?? []).map((p) => p.name ?? "").filter(Boolean) }}
       brandId={active.id}
       initialLines={(lines as Line[]) ?? []}
       initialEntries={(entries as Entry[]) ?? []}
-      hasPillars={(pillarCount ?? 0) > 0}
       profiles={profiles}
       initialRows={(postRows as LineRow[]) ?? []}
       pillarRoles={Object.fromEntries((pillarRows ?? []).map((p) => [p.name ?? "", p.role ?? ""]))}

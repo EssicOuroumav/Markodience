@@ -6,7 +6,7 @@ import { monthName } from "@/lib/plan/calendar";
 import EditableText from "../EditableText";
 
 export type LineEntry = { id: string; week_number: number | null; theme: string | null; phase?: string | null; campaign?: string | null };
-export type RowPatch = { idea?: string; hook?: string; format?: string; scheduled_date?: string; pillar?: string };
+export type RowPatch = { idea?: string; hook?: string; format?: string; scheduled_date?: string; pillar?: string | null };
 export type LineRow = { id: string; editorial_entry_id: string | null; scheduled_date: string | null; idea: string | null; hook: string | null; pillar: string | null; format: string | null; caption: string | null; status: string };
 
 const NETWORK_PILL: Record<string, string> = {
@@ -30,10 +30,10 @@ export function weekMonth(periodStart: string, week: number): string {
  * Ligne éditoriale d'un réseau, présentée comme un document : un accordéon par mois, un bloc par semaine, un tableau par semaine
  * (Jour, Pilier, Contenu et idée créative, Format, Accroche). Tout se modifie en place.
  */
-export default function LineView({ channel, periodStart, entries, rowsByEntry, pillarRoles, onEntry, onRow, onAddRow, onDeleteRow, onRegenerate, busyId }: {
+export default function LineView({ channel, periodStart, entries, rowsByEntry, pillarRoles, onEntry, onRow, onAddRow, onDeleteRow, onRegenerate, aiOff, busyId }: {
   channel: string; periodStart: string; entries: LineEntry[]; rowsByEntry: Map<string, LineRow[]>; pillarRoles: Record<string, string>;
   onEntry: (id: string, patch: { theme: string }) => void; onRow: (id: string, patch: RowPatch) => void; onAddRow: (entryId: string, weekStart: string) => void; onDeleteRow: (id: string) => void;
-  onRegenerate: (id: string) => void; busyId: string | null;
+  onRegenerate: (id: string) => void; aiOff?: boolean; busyId: string | null;
 }) {
   const pillars = Object.keys(pillarRoles).filter(Boolean);
   const allFormats = [...new Set([...POST_FORMATS, ...[...rowsByEntry.values()].flat().map((r) => r.format ?? "").filter(Boolean)])];
@@ -69,7 +69,7 @@ export default function LineView({ channel, periodStart, entries, rowsByEntry, p
                       <span className="num text-[14px] font-semibold text-ink-secondary">S{e.week_number} —</span>
                       <div className="min-w-0 flex-1"><EditableText label={`Thème de la semaine ${e.week_number}`} className="text-[16px] font-semibold" value={e.theme ?? ""} onSave={(v) => onEntry(e.id, { theme: v })} /></div>
                       {phase && <span className={`rounded-pill px-2.5 py-0.5 text-[12px] font-medium ${phase.cls}`}>{phase.label}</span>}
-                      <button type="button" className="btn-ghost !px-2 text-ink-secondary" aria-label={`Régénérer la semaine ${e.week_number}`} title="Régénérer le thème de cette semaine" disabled={busyId !== null} onClick={() => onRegenerate(e.id)}><RefreshCw size={15} className={busyId === e.id ? "animate-spin" : ""} /></button>
+                      <button type="button" className="btn-ghost !px-2 text-ink-secondary" aria-label={`Régénérer la semaine ${e.week_number}`} title={aiOff ? "Indisponible : la génération par l'IA n'est pas configurée sur ce serveur." : "Régénérer le thème de cette semaine"} disabled={busyId !== null || aiOff} onClick={() => onRegenerate(e.id)}><RefreshCw size={15} className={busyId === e.id ? "animate-spin" : ""} /></button>
                     </div>
                     {rows.length === 0 ? (
                       <p className="mt-3 text-[14px] text-ink-secondary">Aucune publication prévue cette semaine.</p>
@@ -87,7 +87,7 @@ export default function LineView({ channel, periodStart, entries, rowsByEntry, p
                               return (
                                 <tr key={r.id} className={`align-top ${i % 2 ? "bg-canvas" : "bg-white"}`}>
                                   <td className="px-3 py-2"><select aria-label="Jour de la publication" className={`${SELECT} font-semibold`} value={r.scheduled_date ?? ""} onChange={(e) => onRow(r.id, { scheduled_date: e.target.value })}>{!r.scheduled_date && <option value="">—</option>}{dayOptions.map((d) => <option key={d} value={d}>{dayOption(d)}</option>)}</select></td>
-                                  <td className="px-3 py-2"><select aria-label="Pilier" className={`${SELECT} ${cta ? "bg-warning/15" : ""}`} value={r.pillar ?? ""} onChange={(e) => onRow(r.id, { pillar: e.target.value })}>{!r.pillar && <option value="">—</option>}{pillarOptions.map((n) => <option key={n} value={n}>{n}</option>)}</select></td>
+                                  <td className="px-3 py-2"><select aria-label="Pilier" className={`${SELECT} ${cta ? "bg-warning/15" : ""}`} value={r.pillar ?? ""} onChange={(e) => onRow(r.id, { pillar: e.target.value || null })}><option value="">Aucun pilier</option>{pillarOptions.map((n) => <option key={n} value={n}>{n}</option>)}</select></td>
                                   <td className="px-3 py-1.5"><EditableText multiline label="Contenu et idée créative" className="text-[14px]" value={r.idea ?? ""} placeholder="Écrire l'idée" onSave={(v) => onRow(r.id, { idea: v })} /></td>
                                   <td className="px-3 py-2"><select aria-label="Format" className={`${SELECT} font-semibold text-accent`} value={r.format ?? ""} onChange={(e) => onRow(r.id, { format: e.target.value })}>{!r.format && <option value="">—</option>}{formatOptions.map((f) => <option key={f} value={f}>{f}</option>)}</select></td>
                                   <td className="px-3 py-1.5"><EditableText multiline label="Accroche" className="text-[14px] italic text-ink-secondary" value={r.hook ?? ""} placeholder="Écrire l'accroche" onSave={(v) => onRow(r.id, { hook: v })} /></td>

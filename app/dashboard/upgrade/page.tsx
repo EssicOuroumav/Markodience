@@ -23,7 +23,7 @@ export default async function UpgradePage(props: { searchParams: Promise<{ statu
       <h1 className="text-[32px]">Choisir mon palier</h1>
       <p className="mt-1 text-ink-secondary">
         Palier actuel : <strong>{PLANS[plan].label}</strong>
-        {plan === "agence" ? ` (${seats} sièges)` : ""}
+        {plan === "agence" ? ` (${seats} licences)` : ""}
         {periodEnd ? ` · valable jusqu'au ${periodEnd}` : ""}
       </p>
       <p className="caption mt-1">Générations IA aujourd&apos;hui : {used} / {PLANS[plan].aiDailyLimit} (remise à zéro chaque jour à minuit UTC)</p>
@@ -42,7 +42,7 @@ export default async function UpgradePage(props: { searchParams: Promise<{ statu
                 {(payments ?? []).map((p) => (
                   <tr key={p.id}>
                     <td className="px-5 py-3.5">{dateLabel(p.created_at)}</td>
-                    <td className="px-3 py-3.5">{isPlanId(p.plan) ? PLANS[p.plan].label : p.plan}{p.plan === "agence" ? ` · ${p.seats} sièges` : ""}</td>
+                    <td className="px-3 py-3.5">{isPlanId(p.plan) ? PLANS[p.plan].label : p.plan}{p.plan === "agence" ? ` · ${p.seats} licences` : ""}</td>
                     <td className="num px-3 py-3.5 font-semibold">{formatXof(p.amount)}</td>
                     <td className="px-5 py-3.5"><span className={`rounded-pill px-3 py-1 text-[13px] font-medium ${STATUS[p.status]?.cls ?? ""}`}>{STATUS[p.status]?.label ?? p.status}</span></td>
                   </tr>
