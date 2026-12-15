@@ -47,8 +47,8 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
     const existing = causeOf(actions, d.id);
     if (!text) return setError("Décrivez la cause trouvée avant d'enregistrer.");
     const title = `${CAUSE_PREFIX}${text}`.slice(0, 200);
-    if (existing) await patchAction(existing.id, { title, status: "fait" });
-    else await addAction(title, d.id, d.owner, "fait");
+    const ok = existing ? await patchAction(existing.id, { title, status: "fait" }) : await addAction(title, d.id, d.owner, "fait");
+    if (!ok) return setError("La cause n'a pas pu être enregistrée : votre saisie est gardée, réessayez.");
     setCauseDrafts((c) => ({ ...c, [d.id]: "" }));
   }
 
@@ -117,20 +117,22 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
     setSave("saved");
   }
 
-  async function addAction(title: string, definition_id: string | null, owner = "", status: ActionStatus = "a_faire") {
-    if (!title.trim()) return;
+  async function addAction(title: string, definition_id: string | null, owner = "", status: ActionStatus = "a_faire"): Promise<boolean> {
+    if (!title.trim()) return false;
     setSave("saving");
     const { data, error: err } = await supabase.from("kpi_actions").insert({ brand_profile_id: brandId, definition_id, title: title.trim().slice(0, 200), owner: owner.slice(0, 120), status }).select(ACT_COLS).single();
-    if (err || !data) { setSave("error"); return setError(err?.code === "42501" ? "Les actions demandent un palier payant, ou la limite de 150 est atteinte." : "L'action n'a pas pu être enregistrée."); }
+    if (err || !data) { setSave("error"); setError(err?.code === "42501" ? "Les actions demandent un palier payant, ou la limite de 150 est atteinte." : "L'action n'a pas pu être enregistrée."); return false; }
     setActions((a) => [data as KpiAction, ...a]);
     setSave("saved");
+    return true;
   }
 
-  async function patchAction(id: string, p: Partial<KpiAction>) {
+  async function patchAction(id: string, p: Partial<KpiAction>): Promise<boolean> {
     setActions((as) => as.map((x) => (x.id === id ? { ...x, ...p } : x)));
     setSave("saving");
     const { error: err } = await supabase.from("kpi_actions").update(p).eq("id", id);
     setSave(err ? "error" : "saved");
+    return !err;
   }
 
   async function removeAction(id: string) {
@@ -205,7 +207,7 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
                 <button type="button" aria-label={`Supprimer ${d.name}`} onClick={() => removeDef(d.id)} className="rounded-full p-1.5 text-ink-secondary hover:bg-black/5 hover:text-danger"><Trash2 size={15} /></button>
               </div>
               <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <div><p className="caption">Dernière valeur{last ? ` · ${monthLabel(last.month)}` : ""}</p><p className="num text-[22px] font-semibold leading-tight">{formatValue(last?.value ?? null, d.unit)}</p><p className={`caption ${trend.kind === "trend" && trend.delta < 0 ? "text-danger" : ""}`}>{trendText(trend)}</p></div>
+                <div><p className="caption">Dernière valeur{last ? ` · ${monthLabel(last.month)}` : ""}</p><p className="num text-[22px] font-semibold leading-tight">{formatValue(last?.value ?? null, d.unit)}</p><p className={`caption ${trend.kind === "trend" && trend.delta < 0 ? "text-danger" : ""}`}>{trendText(trend)}{trend.kind === "trend" ? ` · ${monthLabel(trend.month)} comparé au mois précédent` : ""}</p></div>
                 {numField(d, "baseline", "Point de départ")}
                 {numField(d, "target", "Objectif")}
                 {numField(d, "alert_threshold", "Seuil d'alerte")}

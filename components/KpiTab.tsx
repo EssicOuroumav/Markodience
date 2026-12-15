@@ -107,43 +107,30 @@ export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: in
     </div>
   );
 
+  const controls = (
+    <>
+          <SaveIndicator state={save} />
+          <div ref={menuRef} className="relative">
+            <button type="button" className="btn-secondary gap-2" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+              {monthLabel(bannerMonth)} <span aria-hidden className="text-ink-secondary">▾</span>
+            </button>
+            {menu && (
+              <div role="listbox" className="glass-float absolute right-0 z-20 mt-2 max-h-72 w-56 overflow-y-auto rounded-[18px] p-2 shadow-card-hover">
+                {months.map((m) => (
+                  <button key={m} type="button" role="option" aria-selected={m === bannerMonth} onClick={() => pickMonth(m)}
+                    className={`flex w-full items-center justify-between rounded-btn px-3 py-2 text-left text-[15px] hover:bg-black/5 ${m === bannerMonth ? "font-semibold" : ""}`}>
+                    {monthLabel(m)} {reports.some((r) => r.month === m) && <span aria-label="rapport envoyé" className="text-success">●</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+    </>
+  );
+
   return (
     <section>
-      {embedded ? <div className="flex flex-wrap items-center justify-end gap-3">
-          <SaveIndicator state={save} />
-          <div ref={menuRef} className="relative">
-            <button type="button" className="btn-secondary gap-2" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
-              {monthLabel(bannerMonth)} <span aria-hidden className="text-ink-secondary">▾</span>
-            </button>
-            {menu && (
-              <div role="listbox" className="glass-float absolute right-0 z-20 mt-2 max-h-72 w-56 overflow-y-auto rounded-[18px] p-2 shadow-card-hover">
-                {months.map((m) => (
-                  <button key={m} type="button" role="option" aria-selected={m === bannerMonth} onClick={() => pickMonth(m)}
-                    className={`flex w-full items-center justify-between rounded-btn px-3 py-2 text-left text-[15px] hover:bg-black/5 ${m === bannerMonth ? "font-semibold" : ""}`}>
-                    {monthLabel(m)} {reports.some((r) => r.month === m) && <span aria-label="rapport envoyé" className="text-success">●</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div> : <PageHeader tab="kpi">
-          <SaveIndicator state={save} />
-          <div ref={menuRef} className="relative">
-            <button type="button" className="btn-secondary gap-2" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
-              {monthLabel(bannerMonth)} <span aria-hidden className="text-ink-secondary">▾</span>
-            </button>
-            {menu && (
-              <div role="listbox" className="glass-float absolute right-0 z-20 mt-2 max-h-72 w-56 overflow-y-auto rounded-[18px] p-2 shadow-card-hover">
-                {months.map((m) => (
-                  <button key={m} type="button" role="option" aria-selected={m === bannerMonth} onClick={() => pickMonth(m)}
-                    className={`flex w-full items-center justify-between rounded-btn px-3 py-2 text-left text-[15px] hover:bg-black/5 ${m === bannerMonth ? "font-semibold" : ""}`}>
-                    {monthLabel(m)} {reports.some((r) => r.month === m) && <span aria-label="rapport envoyé" className="text-success">●</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </PageHeader>}
+      {embedded ? <div className="flex flex-wrap items-center justify-end gap-3">{controls}</div> : <PageHeader tab="kpi">{controls}</PageHeader>}
       {lead}
 
       {state === "submitted" && bannerReport?.submitted_at && (
