@@ -145,13 +145,14 @@ export default function CalendarTab({ brandId, weeks, initialPosts, channels, pi
         <button type="button" className="btn-primary" onClick={() => add()}><Plus size={16} />Nouvelle publication</button>
       </PageHeader>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par statut">
         {POST_STATUSES.map((s) => (
-          <button key={s} type="button" aria-pressed={statusFilter === s} onClick={() => setStatusFilter(statusFilter === s ? "all" : s)} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${statusFilter === s ? "border-accent bg-accent-soft" : "border-black/10 bg-white hover:border-black/25"}`}>
-            <span aria-hidden className={`h-3 w-3 rounded-full ${DOT_CLS[s]}`} />
-            <span><span className="num block text-[24px] font-semibold leading-none">{counts[s]}</span><span className="caption">{POST_STATUS_LABEL[s]}</span></span>
+          <button key={s} type="button" aria-pressed={statusFilter === s} onClick={() => setStatusFilter(statusFilter === s ? "all" : s)} className={`inline-flex items-center gap-2 rounded-pill border px-3 py-1.5 text-[14px] transition ${statusFilter === s ? "border-accent bg-accent-soft font-semibold" : "border-black/10 bg-white hover:border-accent/40"}`}>
+            <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${DOT_CLS[s]}`} />
+            {POST_STATUS_LABEL[s]} <span className="num font-semibold">{counts[s]}</span>
           </button>
         ))}
+        {statusFilter !== "all" && <button type="button" className="btn-ghost !py-1 text-[13px]" onClick={() => setStatusFilter("all")}>Tout afficher</button>}
       </div>
 
       {weeks.length > 0 && (
