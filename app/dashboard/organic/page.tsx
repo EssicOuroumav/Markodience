@@ -4,14 +4,14 @@ import OrganicTab from "@/components/OrganicTab";
 import PageHeader from "@/components/PageHeader";
 import { getDashboardContext } from "@/lib/brand";
 import { lockedView } from "@/lib/gate";
-import { organicStage } from "@/lib/plan/schemas";
+import { organicRead } from "@/lib/plan/schemas";
 
 export default async function OrganicPage() {
   const { supabase, active, plan } = await getDashboardContext();
   const locked = lockedView(plan, "editorial", "organic");
   if (locked) return locked;
   const { data } = await supabase.from("brand_strategy").select("organic, organic_done").eq("brand_profile_id", active.id).maybeSingle();
-  const parsed = organicStage.safeParse(data?.organic);
+  const parsed = organicRead.safeParse(data?.organic);
   if (!parsed.success) {
     return (
       <section>
