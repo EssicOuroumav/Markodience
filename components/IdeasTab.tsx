@@ -10,6 +10,7 @@ import { IDEA_SOURCES, IDEA_SOURCE_LABEL, IDEA_STATUSES, IDEA_STATUS_LABEL, type
 import EditableText from "./EditableText";
 import EmptyState from "./EmptyState";
 import GenerateError from "./GenerateError";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import PageHeader from "./PageHeader";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -24,6 +25,7 @@ const STATUS_CLS: Record<IdeaStatus, string> = { a_trier: "bg-black/[0.07] text-
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function IdeasTab({ brandId, initial, pillars, initialPillar }: { brandId: string; initial: Idea[]; pillars: { id: string; name: string }[]; initialPillar: string }) {
+  const ai = useAiAvailable();
   const supabase = createClient();
   const [ideas, setIdeas] = useState<Idea[]>(initial);
   const [pillarFilter, setPillarFilter] = useState(initialPillar);
@@ -118,7 +120,8 @@ export default function IdeasTab({ brandId, initial, pillars, initialPillar }: {
             <select id="gen-pillar" className="input" value={genPillar} onChange={(e) => setGenPillar(e.target.value)}>{pillars.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           )}
         </div>
-        <button type="button" className="btn-primary" onClick={generate} disabled={loading || !genPillar}><Sparkles size={16} />{loading ? "Génération…" : "Générer 6 idées"}</button>
+        <button type="button" className="btn-primary" onClick={generate} disabled={loading || !genPillar || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={16} />{loading ? "Génération…" : "Générer 6 idées"}</button>
+        {!ai && <div className="mt-3"><NoAiNotice what="La génération d'idées n'est pas disponible pour le moment." manual="Ajoutez vos idées à la main. " /></div>}
       </div>
       {error && <GenerateError message={error} onRetry={() => setError(null)} />}
 

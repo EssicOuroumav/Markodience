@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** La tonalité & voix fait désormais partie de l'Identité de marque. */
-export default function TonePage() {
-  redirect("/dashboard/identity#tone");
+/** Écran retiré (allègement) : La tonalité se règle dans Ma marque. Les données déjà saisies restent en base. */
+export default function Retired() {
+  redirect("/dashboard/brand");
 }
