@@ -70,4 +70,16 @@ describe("contrôle des adresses du site", () => {
     expect(pkg.scripts["check:ready"]).toBeDefined();
     expect(readFileSync(join(root, "docs/EXPLOITATION.md"), "utf8")).toContain("npm run check:launch -- https://markodience.vercel.app");
   });
+
+  it("redirection mal formée : écart signalé, sans plantage", async () => {
+    const fetchImpl = async (url: string) => {
+      const path = new URL(url).pathname;
+      if (path === "/dashboard") return new Response(null, { status: 307, headers: { location: "http://[mal-forme" } });
+      const c = (ROUTE_CHECKS as Check[]).find((x) => x.path === path);
+      return new Response(null, { status: c?.expect ?? 404, headers: c?.expect === 307 ? { location: "/login" } : {} });
+    };
+    const r = await runRouteChecks("http://localhost:3000", fetchImpl, () => undefined);
+    expect(r.ok).toBe(false);
+    expect(r.failed).toContain("/dashboard");
+  });
 });

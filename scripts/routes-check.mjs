@@ -47,7 +47,10 @@ export async function runRouteChecks(base, fetchImpl = fetch, log = console.log)
     const status = res ? res.status : "erreur réseau";
     const location = res?.headers?.get?.("location") ?? "";
     const goodStatus = res && res.status === c.expect;
-    const goodLocation = !c.location || new URL(location || "/", root).pathname === c.location;
+    let goodLocation = !c.location;
+    if (c.location) {
+      try { goodLocation = new URL(location || "/", root).pathname === c.location; } catch { goodLocation = false; }
+    }
     if (goodStatus && goodLocation) {
       log(`  ✓ ${label} : ${status}`);
       continue;

@@ -1,6 +1,6 @@
 /**
  * Informations légales de l'éditeur. À COMPLÉTER avant l'ouverture publique : chaque champ « null »
- * s'affiche comme « À compléter » sur les pages légales, et `npm run check:launch` les signale.
+ * s'affiche comme « À compléter » sur les pages légales, et `npm run check:ready` les signale.
  */
 export const LEGAL = {
   // Éditeur du site
