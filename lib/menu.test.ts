@@ -30,7 +30,10 @@ describe("menu à 6 écrans", () => {
 describe("page « Ma marque »", () => {
   it("existe, et la fiche d'une marque y renvoie", () => {
     expect(existsSync(join(process.cwd(), "app/dashboard/brand/page.tsx"))).toBe(true);
-    expect(lire("app/dashboard/brands/[id]/page.tsx")).toContain("/dashboard/brand");
+    const fiche = lire("app/dashboard/brands/[id]/page.tsx");
+    expect(fiche).toContain("/dashboard/brand");
+    // Le lien n'est proposé que pour la marque active : /dashboard/brand affiche toujours la marque active.
+    expect(fiche).toMatch(/active\.id === brand\.id/);
   });
 
   it("réutilise l'identité, la charte et la tonalité existantes", () => {
