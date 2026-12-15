@@ -36,3 +36,6 @@ export function renewalText(notice: Exclude<SubscriptionNotice, null>, periodEnd
   const when = notice.days === 0 ? "aujourd'hui" : notice.days === 1 ? "demain" : `dans ${notice.days} jours`;
   return `Votre palier ${planLabel} prend fin ${when}, le ${dateLabel(periodEnd)}. Renouvelez-le pour garder l'accès : le nouveau mois s'ajoute à cette date.`;
 }
+
+/** Un membre d'équipe n'a pas de bandeau : son accès vient du titulaire, et Renouveler lui ferait payer un abonnement inutile. */
+export const showRenewalBanner = ({ team }: { team: unknown }) => !team;

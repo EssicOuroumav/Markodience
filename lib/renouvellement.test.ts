@@ -1,9 +1,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { addUser, supabaseDb } from "../tests/pgSupabase";
-import { renewalRequest, renewalText, subscriptionNotice } from "./subscription";
+import { renewalRequest, renewalText, showRenewalBanner, subscriptionNotice } from "./subscription";
+
+const rpc = vi.fn(async () => ({ data: { claimed: true }, error: null }));
+vi.mock("@sentry/nextjs", () => ({ withScope: () => undefined, captureException: () => undefined, captureMessage: () => undefined }));
+vi.mock("./payments/admin", () => ({
+  createAdminClient: () => {
+    const chain = { select: () => chain, update: () => chain, eq: () => chain, maybeSingle: async () => ({ data: { id: "p1", user_id: "u", plan: "pro", seats: 1, amount: 12000, provider: "paydunya", provider_token: "tok", status: "pending" } }) };
+    return { from: () => chain, rpc };
+  },
+}));
+vi.mock("./payments/index", () => ({ getProvider: () => ({ provider: { verify: async () => ({ status: "cancelled", amount: 12000, ref: "p1" }) } }) }));
 
 const NOW = new Date("2027-03-10T09:00:00Z");
 
@@ -23,6 +33,16 @@ describe("rappel de fin d'abonnement", () => {
     expect(renewalRequest("pro", 1)).toEqual({ plan: "pro", seats: 1 });
     expect(renewalRequest("gratuit", 1)).toBeNull();
     expect(renewalRequest(null, 1)).toBeNull();
+  });
+  it("membre d'équipe : pas de bandeau (son accès vient du titulaire) ; titulaire : bandeau", () => {
+    expect(showRenewalBanner({ team: { ownerEmail: "a@b.c" } })).toBe(false);
+    expect(showRenewalBanner({ team: null })).toBe(true);
+    expect(readFileSync(join(process.cwd(), "app/dashboard/layout.tsx"), "utf8")).toContain("showRenewalBanner({ team })");
+  });
+  it("paiement annulé chez le prestataire : la confirmation refuse et n'active rien", async () => {
+    const { confirmPayment } = await import("./payments/confirm");
+    expect(await confirmPayment({ token: "tok" })).toEqual({ ok: false, reason: "cancelled" });
+    expect(rpc).not.toHaveBeenCalled();
   });
   it("le bouton lance le paiement directement (montant recalculé par le serveur)", () => {
     const src = readFileSync(join(process.cwd(), "components/SubscriptionBanner.tsx"), "utf8");
@@ -44,10 +64,11 @@ describe("activation du paiement de renouvellement (base)", () => {
   const end = async () => (await db.query<{ e: string }>("select current_period_end::text as e from subscriptions where user_id = $1", [U])).rows[0].e;
   const expected = async (sql: string) => (await db.query<{ e: string }>(`select (${sql})::date::text as e`)).rows[0].e;
 
-  it("paiement annulé : la date de fin ne change pas", async () => {
+  it("paiement annulé (jamais activé) : la date de fin ne change pas", async () => {
     const before = await end();
     await db.query("insert into payments (user_id, plan, seats, amount, provider, status) values ($1, 'pro', 1, 12000, 'paydunya', 'cancelled')", [U]);
     expect(await end()).toBe(before);
+    expect(before).toBe(await expected("current_date + 3"));
   });
   it("payé 3 jours avant la fin : nouvelle fin = ancienne fin + 1 mois", async () => {
     const p = await db.query<{ id: string }>("insert into payments (user_id, plan, seats, amount, provider) values ($1, 'pro', 1, 12000, 'paydunya') returning id", [U]);
