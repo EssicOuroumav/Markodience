@@ -54,3 +54,10 @@ RLS partout ; clé de service absente du navigateur ; routes planifiées et webh
 
 ## 7. Ce que cette revue n'a pas couvert
 Pas d'essai d'intrusion externe (OWASP ZAP à faire) ; pas de test avec la vraie IA ni de paiement réel ; comportement de Supabase Auth non audité ; appareils et navigateurs réels non testés ; relecture du code limitée aux points listés (pas de relecture ligne à ligne des 600 fichiers).
+
+## 8. Contrôle des dépendances du 2026-12-15
+- Avant : `npm audit --omit=dev` signalait 5 failles (2 hautes : dompurify et vite ; 3 moyennes : Next.js, glob, minimatch). La commande de la CI (`--audit-level=high`) échouait.
+- Après mise à jour dans la plage de `package.json` (aucune version majeure) : Next.js 16.5.1, dompurify 3.5.1, vite 8.4.3. La commande de la CI réussit (code 0).
+- Reste : 5 avis de gravité moyenne dans `glob` 13 et `minimatch` 10 (arbre de production : `glob` est appelé par le greffon de construction de Sentry, `@sentry/bundler-plugins`). Ces paquets s'exécutent à la construction du site, pas dans le code envoyé aux visiteurs : c'est probable, mais non démontré. La correction demande une version majeure de Sentry : à traiter dans un lot à part.
+- Version majeure transitive acceptée : `minimatch` 11 pour `@typescript-eslint/typescript-estree` (outil de développement uniquement, dans la plage que ce paquet déclare lui-même ; lint, typage et tests restent verts). `package.json` ne change pas.
+- Preuve : `bash .claude/verifier.sh` (typage, lint, tests, construction avec fausses variables) passe du premier coup après la mise à jour, sans l'avis « SecurityFatalError » de Next.js ; `npm audit --omit=dev --audit-level=high` sort en code 0.
