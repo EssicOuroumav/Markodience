@@ -30,10 +30,10 @@ export function weekMonth(periodStart: string, week: number): string {
  * Ligne éditoriale d'un réseau, présentée comme un document : un accordéon par mois, un bloc par semaine, un tableau par semaine
  * (Jour, Pilier, Contenu et idée créative, Format, Accroche). Tout se modifie en place.
  */
-export default function LineView({ channel, periodStart, entries, rowsByEntry, pillarRoles, onEntry, onRow, onAddRow, onDeleteRow, onRegenerate, busyId }: {
+export default function LineView({ channel, periodStart, entries, rowsByEntry, pillarRoles, onEntry, onRow, onAddRow, onDeleteRow, onRegenerate, aiOff, busyId }: {
   channel: string; periodStart: string; entries: LineEntry[]; rowsByEntry: Map<string, LineRow[]>; pillarRoles: Record<string, string>;
   onEntry: (id: string, patch: { theme: string }) => void; onRow: (id: string, patch: RowPatch) => void; onAddRow: (entryId: string, weekStart: string) => void; onDeleteRow: (id: string) => void;
-  onRegenerate: (id: string) => void; busyId: string | null;
+  onRegenerate: (id: string) => void; aiOff?: boolean; busyId: string | null;
 }) {
   const pillars = Object.keys(pillarRoles).filter(Boolean);
   const allFormats = [...new Set([...POST_FORMATS, ...[...rowsByEntry.values()].flat().map((r) => r.format ?? "").filter(Boolean)])];
@@ -69,7 +69,7 @@ export default function LineView({ channel, periodStart, entries, rowsByEntry, p
                       <span className="num text-[14px] font-semibold text-ink-secondary">S{e.week_number} —</span>
                       <div className="min-w-0 flex-1"><EditableText label={`Thème de la semaine ${e.week_number}`} className="text-[16px] font-semibold" value={e.theme ?? ""} onSave={(v) => onEntry(e.id, { theme: v })} /></div>
                       {phase && <span className={`rounded-pill px-2.5 py-0.5 text-[12px] font-medium ${phase.cls}`}>{phase.label}</span>}
-                      <button type="button" className="btn-ghost !px-2 text-ink-secondary" aria-label={`Régénérer la semaine ${e.week_number}`} title="Régénérer le thème de cette semaine" disabled={busyId !== null} onClick={() => onRegenerate(e.id)}><RefreshCw size={15} className={busyId === e.id ? "animate-spin" : ""} /></button>
+                      <button type="button" className="btn-ghost !px-2 text-ink-secondary" aria-label={`Régénérer la semaine ${e.week_number}`} title={aiOff ? "Indisponible : la génération par l'IA n'est pas configurée sur ce serveur." : "Régénérer le thème de cette semaine"} disabled={busyId !== null || aiOff} onClick={() => onRegenerate(e.id)}><RefreshCw size={15} className={busyId === e.id ? "animate-spin" : ""} /></button>
                     </div>
                     {rows.length === 0 ? (
                       <p className="mt-3 text-[14px] text-ink-secondary">Aucune publication prévue cette semaine.</p>

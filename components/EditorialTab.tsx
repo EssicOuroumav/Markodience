@@ -10,6 +10,7 @@ import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
 import ImportPlanPanel from "./ImportPlanPanel";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import NetworkEditor from "./NetworkEditor";
 import EmptyState from "./EmptyState";
 import { NetworkInfo } from "./StrategyBlocks";
@@ -76,6 +77,7 @@ export default function EditorialTab({
   const [weekDate, setWeekDate] = useState("");
   const [weekTheme, setWeekTheme] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const ai = useAiAvailable();
   const [importing, setImporting] = useState(false);
   const [profs, setProfs] = useState<Record<string, NetworkStage>>(profiles);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -304,16 +306,17 @@ export default function EditorialTab({
       {active && lineEntries.length === 0 && !adding && (
         <div className="mt-6">
           <EmptyState illustration="calendar" title={`Aucune semaine planifiée pour ${active.channel}`} text={`Période du ${active.period_start} au ${active.period_end}. Ajoutez les semaines à la main ci-dessus, ou générez la ligne avec l'IA (option).`}>
-            <button type="button" className="btn-primary" onClick={generateLine} disabled={busy === "line"}>
+            <button type="button" className="btn-primary" onClick={generateLine} disabled={busy === "line" || !ai} title={ai ? undefined : AI_OFF_TITLE}>
               {busy === "line" ? "Génération en cours…" : "Générer avec l'IA (option)"}
             </button>
+            {!ai && <NoAiNotice what="La génération automatique n'est pas disponible pour le moment." manual="Ajoutez les semaines à la main avec « Ajouter une semaine ». " />}
           </EmptyState>
         </div>
       )}
 
       {active && lineEntries.length > 0 && (
         <LineView channel={active.channel ?? ""} periodStart={active.period_start ?? new Date().toISOString().slice(0, 10)} entries={lineEntries} rowsByEntry={rowsByEntry} pillarRoles={pillarRoles}
-          onEntry={(id, p) => patchEntry(id, p)} onRow={patchRow} onAddRow={addRow} onDeleteRow={deleteRow} onRegenerate={regenerateWeek} busyId={busy === "line" ? null : busy} />
+          onEntry={(id, p) => patchEntry(id, p)} onRow={patchRow} onAddRow={addRow} onDeleteRow={deleteRow} onRegenerate={regenerateWeek} aiOff={!ai} busyId={busy === "line" ? null : busy} />
       )}
     </section>
   );
