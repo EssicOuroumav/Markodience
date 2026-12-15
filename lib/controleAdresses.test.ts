@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error module JavaScript du dossier scripts, sans déclaration de types
 import { ROUTE_CHECKS, runRouteChecks } from "../scripts/routes-check.mjs";
 
 type Check = { path: string; method?: string; expect: number; location?: string };

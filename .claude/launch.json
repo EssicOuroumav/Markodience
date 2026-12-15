@@ -35,6 +35,21 @@
         "3016"
       ],
       "port": 3016
+    },
+    {
+      "name": "markodience-controle",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY=cle-factice-de-test",
+        "npm",
+        "run",
+        "start",
+        "--",
+        "-p",
+        "3017"
+      ],
+      "port": 3017
     }
   ]
 }
