@@ -6,7 +6,7 @@ import { monthName } from "@/lib/plan/calendar";
 import EditableText from "../EditableText";
 
 export type LineEntry = { id: string; week_number: number | null; theme: string | null; phase?: string | null; campaign?: string | null };
-export type RowPatch = { idea?: string; hook?: string; format?: string; scheduled_date?: string; pillar?: string };
+export type RowPatch = { idea?: string; hook?: string; format?: string; scheduled_date?: string; pillar?: string | null };
 export type LineRow = { id: string; editorial_entry_id: string | null; scheduled_date: string | null; idea: string | null; hook: string | null; pillar: string | null; format: string | null; caption: string | null; status: string };
 
 const NETWORK_PILL: Record<string, string> = {
@@ -87,7 +87,7 @@ export default function LineView({ channel, periodStart, entries, rowsByEntry, p
                               return (
                                 <tr key={r.id} className={`align-top ${i % 2 ? "bg-canvas" : "bg-white"}`}>
                                   <td className="px-3 py-2"><select aria-label="Jour de la publication" className={`${SELECT} font-semibold`} value={r.scheduled_date ?? ""} onChange={(e) => onRow(r.id, { scheduled_date: e.target.value })}>{!r.scheduled_date && <option value="">—</option>}{dayOptions.map((d) => <option key={d} value={d}>{dayOption(d)}</option>)}</select></td>
-                                  <td className="px-3 py-2"><select aria-label="Pilier" className={`${SELECT} ${cta ? "bg-warning/15" : ""}`} value={r.pillar ?? ""} onChange={(e) => onRow(r.id, { pillar: e.target.value })}>{!r.pillar && <option value="">—</option>}{pillarOptions.map((n) => <option key={n} value={n}>{n}</option>)}</select></td>
+                                  <td className="px-3 py-2"><select aria-label="Pilier" className={`${SELECT} ${cta ? "bg-warning/15" : ""}`} value={r.pillar ?? ""} onChange={(e) => onRow(r.id, { pillar: e.target.value || null })}><option value="">Aucun pilier</option>{pillarOptions.map((n) => <option key={n} value={n}>{n}</option>)}</select></td>
                                   <td className="px-3 py-1.5"><EditableText multiline label="Contenu et idée créative" className="text-[14px]" value={r.idea ?? ""} placeholder="Écrire l'idée" onSave={(v) => onRow(r.id, { idea: v })} /></td>
                                   <td className="px-3 py-2"><select aria-label="Format" className={`${SELECT} font-semibold text-accent`} value={r.format ?? ""} onChange={(e) => onRow(r.id, { format: e.target.value })}>{!r.format && <option value="">—</option>}{formatOptions.map((f) => <option key={f} value={f}>{f}</option>)}</select></td>
                                   <td className="px-3 py-1.5"><EditableText multiline label="Accroche" className="text-[14px] italic text-ink-secondary" value={r.hook ?? ""} placeholder="Écrire l'accroche" onSave={(v) => onRow(r.id, { hook: v })} /></td>
