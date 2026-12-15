@@ -10,6 +10,7 @@ import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
 import ImportPlanPanel from "./ImportPlanPanel";
+import NetworkEditor from "./NetworkEditor";
 import EmptyState from "./EmptyState";
 import { NetworkInfo } from "./StrategyBlocks";
 import LineView, { type LineRow, type RowPatch } from "./editorial/LineView";
@@ -74,6 +75,7 @@ export default function EditorialTab({
   const [weekTheme, setWeekTheme] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [profs, setProfs] = useState<Record<string, NetworkStage>>(profiles);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -242,7 +244,8 @@ export default function EditorialTab({
         </div>
       )}
 
-      {active && profiles[active.channel ?? ""] && <NetworkInfo profile={profiles[active.channel ?? ""]} eyebrow={`Section ${String(lines.findIndex((l) => l.id === active.id) + 1).padStart(2, "0")} — Ligne éditoriale ${active.channel}`} />}
+      {active && profs[active.channel ?? ""] && <NetworkInfo profile={profs[active.channel ?? ""]} eyebrow={`Section ${String(lines.findIndex((l) => l.id === active.id) + 1).padStart(2, "0")} — Ligne éditoriale ${active.channel}`} />}
+      {active && <NetworkEditor key={`${active.id}-${profs[active.channel ?? ""] ? "p" : "n"}`} brandId={brandId} channel={active.channel ?? ""} profile={profs[active.channel ?? ""] ?? null} onSaved={(p) => setProfs((ps) => ({ ...ps, [active.channel ?? ""]: p }))} />}
 
       {adding && (
         <div className="card mt-6 space-y-4">
