@@ -5,18 +5,29 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_BYTES, type ImportError, type ImportRows } from "@/lib/planImport";
 import { applyImport, previewImport, type ImportSummary } from "@/lib/planImportApply";
+import { buildImportPrompt } from "@/lib/planPrompt";
 
 /**
  * « Importer un plan » : on dépose un fichier ou on colle son contenu, on voit l'aperçu, puis on confirme.
  * Aucun appel à l'IA : le contrôle et l'écriture se font dans le navigateur, avec les droits de l'utilisateur.
  */
-export default function ImportPlanPanel({ brandId, existing, onClose }: { brandId: string; existing: { pillars: number; channels: string[] }; onClose: () => void }) {
+export default function ImportPlanPanel({ brandId, existing, brand, onClose }: { brandId: string; existing: { pillars: number; channels: string[] }; brand: { name: string; sector?: string | null; about?: string | null; pillars: string[] }; onClose: () => void }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<ImportError[]>([]);
   const [preview, setPreview] = useState<{ rows: ImportRows; summary: ImportSummary } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"ok" | "error" | null>(null);
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(buildImportPrompt({ ...brand, channels: existing.channels }));
+      setCopied("ok");
+    } catch {
+      setCopied("error");
+    }
+  }
 
   function check(value: string) {
     setMessage(null);
@@ -71,8 +82,11 @@ export default function ImportPlanPanel({ brandId, existing, onClose }: { brandI
           Choisir un fichier
           <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
         </label>
+        <button type="button" className="btn-secondary" onClick={copyPrompt}>Copier la consigne pour mon IA</button>
         <span className="caption">ou collez le contenu ci-dessous</span>
       </div>
+      {copied === "ok" && <p role="status" className="caption">Consigne copiée. Collez-la dans votre IA, puis collez sa réponse ci-dessous.</p>}
+      {copied === "error" && <p role="alert" className="text-[14px] text-danger">La copie a échoué : autorisez le presse-papiers dans votre navigateur et réessayez.</p>}
       <textarea aria-label="Contenu du plan" className="input min-h-[140px] font-mono text-[13px]" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); setErrors([]); }} placeholder='{ "version": 1, "piliers": [ … ] }' />
       <button type="button" className="btn-secondary" disabled={!text.trim() || busy} onClick={() => check(text)}>Contrôler le fichier</button>
 

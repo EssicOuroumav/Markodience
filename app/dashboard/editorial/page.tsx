@@ -29,6 +29,7 @@ export default async function EditorialPage() {
     <EditorialTab
       key={active.id}
       pillarCount={pillarCount ?? 0}
+      brand={{ name: active.name, sector: active.sector, about: active.about, pillars: (pillarRows ?? []).map((p) => p.name ?? "").filter(Boolean) }}
       brandId={active.id}
       initialLines={(lines as Line[]) ?? []}
       initialEntries={(entries as Entry[]) ?? []}

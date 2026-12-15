@@ -46,6 +46,7 @@ export default function EditorialTab({
   initialLines,
   initialEntries,
   pillarCount = 0,
+  brand = { name: "", sector: null, about: null, pillars: [] },
   profiles = {},
   initialRows = [],
   pillarRoles = {},
@@ -54,6 +55,7 @@ export default function EditorialTab({
   initialLines: Line[];
   initialEntries: Entry[];
   pillarCount?: number;
+  brand?: { name: string; sector?: string | null; about?: string | null; pillars: string[] };
   profiles?: Record<string, NetworkStage>;
   initialRows?: LineRow[];
   pillarRoles?: Record<string, string>;
@@ -231,7 +233,7 @@ export default function EditorialTab({
           </div>
         </PageHeader>
 
-      {importing && <ImportPlanPanel brandId={brandId} existing={{ pillars: pillarCount, channels: lines.map((l) => l.channel ?? "")}} onClose={() => setImporting(false)} />}
+      {importing && <ImportPlanPanel brandId={brandId} brand={brand} existing={{ pillars: pillarCount, channels: lines.map((l) => l.channel ?? "")}} onClose={() => setImporting(false)} />}
 
       {lines.length > 0 && (
         <div role="tablist" aria-label="Canaux" className="mt-2 flex gap-2 overflow-x-auto pb-1">
