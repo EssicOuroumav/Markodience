@@ -120,3 +120,21 @@ export function groupByDate<T extends { scheduled_date: string | null }>(posts: 
 /** Texte prêt à coller dans le réseau : légende, appel à l'action, hashtags. */
 export const postCopyText = (p: Pick<Post, "caption" | "call_to_action" | "hashtags">) =>
   [p.caption.trim(), p.call_to_action.trim(), p.hashtags.trim()].filter(Boolean).join("\n\n");
+
+/**
+ * Copie le texte d'une publication (légende, appel à l'action, hashtags) pour le coller dans la grille de Meta Business Suite.
+ * « empty » si la légende est vide, « error » si le presse-papiers est absent ou refuse.
+ */
+export async function copyPostText(
+  p: Pick<Post, "caption" | "call_to_action" | "hashtags">,
+  clipboard: { writeText: (t: string) => Promise<void> } | undefined,
+): Promise<"copied" | "empty" | "error"> {
+  if (!p.caption?.trim()) return "empty";
+  if (!clipboard) return "error";
+  try {
+    await clipboard.writeText(postCopyText(p));
+    return "copied";
+  } catch {
+    return "error";
+  }
+}

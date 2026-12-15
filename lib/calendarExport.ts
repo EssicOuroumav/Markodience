@@ -1,6 +1,6 @@
 import { POST_STATUS_LABEL, type PostStatus } from "./posts";
 
-/** Export du calendrier : CSV (tableur, Buffer, Meta Business Suite) et ICS (agenda). */
+/** Export du calendrier : CSV (tableur, Google Sheets, Buffer) et ICS (agenda). */
 type Opt = string | null | undefined;
 export type ExportPost = { id: string; scheduled_date?: Opt; channel?: Opt; pillar?: Opt; format?: Opt; idea?: Opt; hook?: Opt; caption?: Opt; status: string };
 
