@@ -15,9 +15,9 @@ import { brandTheme } from "@/lib/theme";
 export const metadata = { title: "Mon espace", robots: { index: false, follow: false } };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { profiles, active, plan, owner, user, periodEnd } = await getDashboardContext();
+  const { profiles, active, plan, owner, user, periodEnd, team } = await getDashboardContext();
   const progress = await getBrandProgress();
-  const canAdd = owner || canCreateProfile(plan, profiles.length);
+  const canAdd = !team && (owner || canCreateProfile(plan, profiles.length));
   return (
     <div className="studio relative min-h-screen bg-canvas" style={brandTheme(active.primary_color) as React.CSSProperties}>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_100%_at_70%_0%,rgb(var(--rgb-accent)/0.08),transparent)]" />

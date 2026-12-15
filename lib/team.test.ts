@@ -12,7 +12,7 @@ const THIRD = "00000000-0000-4000-8000-00000000000d";
 const BRAND = "00000000-0000-4000-8000-0000000000f1";
 
 let db: PGlite;
-const sql = (s: string, p: unknown[] = []) => db.query(s, p);
+const sql = <T = Record<string, unknown>>(s: string, p: unknown[] = []) => db.query<T>(s, p);
 const fails = async (p: Promise<unknown>) => { try { await p; return null; } catch (e) { return (e as Error).message; } };
 
 async function invite(uid = OWNER) {

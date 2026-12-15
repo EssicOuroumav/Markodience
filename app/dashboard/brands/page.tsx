@@ -7,9 +7,9 @@ import { PLANS, canCreateProfile, hasFeature } from "@/lib/plans";
 import { footerBrand } from "@/lib/whiteLabel";
 
 export default async function BrandsPage() {
-  const { profiles, active, plan, owner, user } = await getDashboardContext();
+  const { profiles, active, plan, owner, user, team } = await getDashboardContext();
   const max = owner ? null : PLANS[plan].maxProfiles;
-  const canAdd = owner || canCreateProfile(plan, profiles.length);
+  const canAdd = !team && (owner || canCreateProfile(plan, profiles.length));
   const used = profiles.length;
   const next = plan === "gratuit" ? "Le palier Pro permet jusqu'à 3 marques, le palier Agence jusqu'à 10." : plan === "pro" ? "Le palier Agence permet jusqu'à 10 marques." : "Vous avez utilisé toutes les marques de votre palier.";
   return (
@@ -26,7 +26,7 @@ export default async function BrandsPage() {
         <p className="max-w-sm text-[14px] text-ink-secondary">{owner ? "En tant que propriétaire, vous n'avez aucune limite de marques." : `Palier ${PLANS[plan].label} : ${canAdd ? "vous pouvez encore ajouter des marques." : "limite atteinte."} ${canAdd ? "" : next}`}</p>
       </div>
       {hasFeature(plan, "multi_export") && profiles.length > 0 && <MultiExport brands={profiles.map((p) => ({ id: p.id, name: p.name, primary_color: p.primary_color }))} footer={footerBrand(plan, user.user_metadata)} />}
-      <BrandsList profiles={profiles} activeId={active.id} canAdd={canAdd} limitText={next} />
+      <BrandsList profiles={profiles} activeId={active.id} canAdd={canAdd} limitText={team ? `Les marques de l'équipe sont créées et supprimées par ${team.ownerEmail}.` : next} userId={user.id} />
     </div>
   );
 }
