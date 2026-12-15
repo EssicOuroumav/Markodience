@@ -37,5 +37,5 @@ export const getDashboardContext = cache(async () => {
 
   const wanted = (await cookies()).get(ACTIVE_BRAND_COOKIE)?.value;
   const active = profiles.find((p) => p.id === wanted) ?? profiles[0];
-  return { supabase, user, owner, profiles, active, plan, seats: sub?.seats ?? 1, periodEnd: sub?.current_period_end ?? null, team, lastPlan: rawSub?.plan ?? null };
+  return { supabase, user, owner, profiles, active, plan, seats: sub?.seats ?? 1, periodEnd: sub?.current_period_end ?? null, team, lastPlan: rawSub?.plan ?? null, subPlan: sub?.plan ?? null };
 });
