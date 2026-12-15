@@ -15,7 +15,7 @@ import { brandTheme } from "@/lib/theme";
 export const metadata = { title: "Mon espace", robots: { index: false, follow: false } };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { profiles, active, plan, owner, user, periodEnd, team } = await getDashboardContext();
+  const { profiles, active, plan, owner, user, periodEnd, team, lastPlan, seats } = await getDashboardContext();
   const progress = await getBrandProgress();
   const canAdd = !team && (owner || canCreateProfile(plan, profiles.length));
   return (
@@ -29,7 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Sidebar plan={plan} owner={owner} email={user.email ?? ""} brand={active} progress={{ percent: progress.percent, done: progress.done }} brandCount={profiles.length} brandMax={owner ? null : PLANS[plan].maxProfiles}
           switcher={<BrandSwitcher profiles={profiles} activeId={active.id} canCreate={canAdd} variant="sidebar" />} />
         <main className="px-4 pb-20 pt-6 md:ml-[256px] md:px-8 md:pt-8">
-          <SubscriptionBanner plan={plan} periodEnd={periodEnd} owner={owner} />
+          {!team && <SubscriptionBanner plan={plan} periodEnd={periodEnd} owner={owner} lastPlan={lastPlan} seats={seats} />}
           <UpgradeToast />
           <ProgressRefresher />
           <AiAvailabilityProvider available={aiAvailable()}>{children}</AiAvailabilityProvider>
