@@ -1,0 +1,30 @@
+import { PLANS, formatXof, type PlanId } from "./plans";
+
+/** Offre publique, partagée par l'accueil, la page /tarifs et les cartes de prix du tableau de bord. */
+
+/** Les six outils du menu, tels qu'annoncés au public (chaque slug est un écran réel). */
+export const FEATURES = [
+  { slug: "pillars", art: "pillars", title: "Piliers de contenu", text: "Les grands thèmes qui donnent de la cohérence à chacune de vos publications, avec la part de chacun." },
+  { slug: "editorial", art: "calendar", title: "Ligne éditoriale", text: "Une trame hebdomadaire par réseau, que vous écrivez à la main ou que vous importez depuis un fichier." },
+  { slug: "posts", art: "calendar", title: "Calendrier", text: "Vos publications semaine par semaine, avec légende et statut, exportables vers un tableur ou votre agenda." },
+  { slug: "organic", art: "identity", title: "Stratégie organique", text: "Des actions sans budget publicitaire, à ajouter, ordonner et cocher une fois faites." },
+  { slug: "kpi", art: "chart", title: "Performance", text: "Vos indicateurs saisis chaque mois, leur évolution et un rapport PDF prêt à envoyer." },
+  { slug: "audit", art: "audit", title: "Audit", text: "Une note sur 100 pour votre présence en ligne, à la main avec une grille de 8 critères ou avec l'IA." },
+] as const;
+
+/** « Ma marque » : la fiche de chaque marque, socle des six outils. */
+export const BRAND_LINE = "Ma marque réunit l'identité, la charte et la tonalité de chaque marque : elle nourrit les six outils.";
+export const DISCOUNT_LINE = "Tarif réduit pour les associations et ONG sur justificatif. Facturation annuelle sur devis pour les structures publiques.";
+
+export const PLAN_BULLETS: Record<PlanId, string[]> = {
+  gratuit: ["1 marque", "Identité, piliers, tonalité", "Exports avec filigrane"],
+  pro: ["Jusqu'à 3 marques", "Ligne éditoriale, calendrier, stratégie organique, performance, audit", "Import de plan, export du calendrier (tableur, agenda)", "Exports sans filigrane"],
+  agence: ["Jusqu'à 10 marques", "Tout le palier Pro", "Une personne invitée par licence (vous comptez pour une)", "Marque blanche et export multi-clients"],
+};
+
+/** Prix affiché, toujours lu dans lib/plans (les montants payés sont recalculés par le serveur). */
+export function priceLine(id: PlanId): string {
+  const p = PLANS[id];
+  if (p.pricePerSeat) return `${formatXof(p.pricePerSeat)} / licence / mois (${p.minSeats ?? 2} licences minimum)`;
+  return p.price ? `${formatXof(p.price)} / mois` : formatXof(0);
+}
