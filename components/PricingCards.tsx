@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { PLANS, MAX_SEATS, formatXof, priceFor, type PlanId } from "@/lib/plans";
-import { PLAN_BULLETS as BULLETS, PLAN_BUTTON_ON_FEATURED, planCardClass } from "@/lib/offer";
+import { PLAN_BULLETS as BULLETS, PLAN_BUTTON_ON_FEATURED, planButtonClass, planCardClass } from "@/lib/offer";
+import PlanEmblem from "@/components/PlanEmblem";
 
 
 export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
@@ -41,6 +42,7 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
           return (
             <article key={id} className={`${planCardClass(id)} p-7 ${current ? "ring-2 ring-accent ring-offset-2" : ""}`}>
               {current && <span className={`absolute -top-3 right-6 rounded-pill px-3 py-1 text-[12px] font-semibold shadow-sm ${id === "pro" ? "bg-white text-accent ring-2 ring-accent" : "bg-accent text-white"}`}>Palier actuel</span>}
+              <PlanEmblem id={id} />
               <h2 className={`text-[22px]${id === "pro" ? " text-white" : ""}`}>{p.label}</h2>
               <p className="mt-2 text-[28px] font-semibold tracking-heading">
                 {id === "gratuit" && "0 XOF"}
@@ -51,10 +53,10 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
               {id === "agence" && (
                 <div className="mt-2 flex items-center gap-2">
                   <label htmlFor="seats" className="caption">Licences</label>
-                  <button type="button" className="btn-secondary !px-3 !py-1" aria-label="Moins de licences" onClick={() => setSeats((s) => Math.max(minSeats, s - 1))}>−</button>
+                  <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/40 bg-white text-[16px] font-semibold text-accent transition hover:bg-accent-soft" aria-label="Moins de licences" onClick={() => setSeats((s) => Math.max(minSeats, s - 1))}>−</button>
                   <input id="seats" type="number" min={minSeats} max={MAX_SEATS} className="input !w-20 !py-1.5 text-center" value={seats}
                     onChange={(e) => setSeats(Math.min(MAX_SEATS, Math.max(minSeats, Math.floor(Number(e.target.value)) || minSeats)))} />
-                  <button type="button" className="btn-secondary !px-3 !py-1" aria-label="Plus de licences" onClick={() => setSeats((s) => Math.min(MAX_SEATS, s + 1))}>+</button>
+                  <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/40 bg-white text-[16px] font-semibold text-accent transition hover:bg-accent-soft" aria-label="Plus de licences" onClick={() => setSeats((s) => Math.min(MAX_SEATS, s + 1))}>+</button>
                 </div>
               )}
               {id === "agence" && <p className="caption mt-1">{seats} × {formatXof(PLANS.agence.pricePerSeat ?? 0)}</p>}
@@ -64,7 +66,7 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
               {current ? (
                 <p className={`mt-6 text-center text-[15px] font-medium ${id === "pro" ? "text-white" : "text-accent"}`}>Votre palier actuel</p>
               ) : id === "gratuit" ? null : (
-                <button type="button" className={`mt-6 ${id === "pro" ? PLAN_BUTTON_ON_FEATURED : "btn-primary"}`} disabled={busy !== null} onClick={() => choose(id)}>
+                <button type="button" className={`mt-6 ${id === "pro" ? PLAN_BUTTON_ON_FEATURED : planButtonClass(id)}`} disabled={busy !== null} onClick={() => choose(id)}>
                   {busy === id ? "Redirection…" : "Choisir ce palier"}
                 </button>
               )}
