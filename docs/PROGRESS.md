@@ -160,3 +160,4 @@ Le propriétaire a supprimé les données de test (ONG AICHA et CIV'ART) : le ta
   - **Offre publique** : offre commune (`lib/offer.ts`) pour l'accueil, `/tarifs` (nouvelle) et les cartes de prix.
   - **Contrôles** : `npm run check:launch -- <adresse>` vérifie 17 adresses (une à la fois, sans clé) ; l'ancienne liste devient `npm run check:ready`.
 - [x] Retouches (lot `retouches-equipe`, 2026-12-15) : titre « Pro » blanc sur la carte sombre de la page Abonnement (le thème de marque l'assombrissait) ; panneau Équipe visible pour le propriétaire qui s'attribue le palier Agence dans Administration > Utilisateurs, note explicative sinon.
+- [x] Logo dans les PDF (lot `logo-pdf`, 2026-12-15) : logo de la marque (PNG, JPEG, WEBP converti) en haut du guide de marque et du rapport de performance, export multi-clients compris ; logo absent ou illisible : PDF sans logo, sans erreur.

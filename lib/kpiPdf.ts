@@ -1,3 +1,4 @@
+import { drawLogo } from "./pdfLogo";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { dateLabel, formatNumber, monthLabel, type KpiData } from "./kpi";
@@ -12,6 +13,7 @@ export type KpiPdfInput = {
   color?: string | null; // couleur principale de la marque (en-tête et tableau)
   customIndicators?: { key: string; label: string; unit: string }[]; // indicateurs personnalisés des objectifs
   footer?: string; // nom au pied de page (marque blanche : nom de l'agence, vide = rien)
+  logo?: string | null; // logo en image (adresse data: PNG ou JPEG), en haut à gauche de la première page
 };
 
 const INK: [number, number, number] = [29, 29, 31];
@@ -26,25 +28,28 @@ export function kpiFileName(brandName: string, month: string): string {
   return `KPI_${clean(brandName) || "Marque"}_${clean(mois)}${annee}.pdf`;
 }
 
-export function buildKpiPdf({ brandName, month, data, exportDate, watermark = false, color, customIndicators = [], footer = "Markodience" }: KpiPdfInput): jsPDF {
+export function buildKpiPdf({ brandName, month, data, exportDate, watermark = false, color, customIndicators = [], footer = "Markodience", logo }: KpiPdfInput): jsPDF {
   const ACCENT = accentFrom(color).map(Math.round) as [number, number, number];
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const today = exportDate ?? new Date().toISOString().slice(0, 10);
 
+  // Logo en haut à gauche ; l'en-tête descend d'autant.
+  const logoSize = drawLogo(doc, logo, MARGIN, MARGIN - 6);
+  const oy = logoSize ? logoSize.h + 2 : 0;
   doc.setFont("helvetica", "bold").setFontSize(16).setTextColor(...INK);
-  doc.text(brandName, MARGIN, MARGIN + 4);
+  doc.text(brandName, MARGIN, MARGIN + 4 + oy);
   doc.setFont("helvetica", "bold").setFontSize(11);
-  doc.text(`RAPPORT KPI - ${monthLabel(month)}`, pageW - MARGIN, MARGIN + 2, { align: "right" });
+  doc.text(`RAPPORT KPI - ${monthLabel(month)}`, pageW - MARGIN, MARGIN + 2 + oy, { align: "right" });
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(...MUTED);
-  doc.text(`Exporté le ${dateLabel(today)}`, pageW - MARGIN, MARGIN + 8, { align: "right" });
+  doc.text(`Exporté le ${dateLabel(today)}`, pageW - MARGIN, MARGIN + 8 + oy, { align: "right" });
 
   doc.setDrawColor(...ACCENT).setLineWidth(0.6);
-  doc.line(MARGIN, MARGIN + 12, pageW - MARGIN, MARGIN + 12);
+  doc.line(MARGIN, MARGIN + 12 + oy, pageW - MARGIN, MARGIN + 12 + oy);
 
   autoTable(doc, {
-    startY: MARGIN + 18,
+    startY: MARGIN + 18 + oy,
     margin: { left: MARGIN, right: MARGIN, bottom: 25 },
     head: [["Indicateur", "Valeur"]],
     body: [

@@ -49,8 +49,9 @@ export default function CharterTab({ brandId, brandName, brandColor, logoUrl, ha
         supabase.from("content_pillars").select("name, description, examples").eq("brand_profile_id", brandId),
         supabase.from("tone_voice").select("do_list, dont_list").eq("brand_profile_id", brandId).maybeSingle(),
       ]);
-      const { buildBrandGuidePdf, brandGuideFileName } = await import("@/lib/brandGuidePdf");
-      buildBrandGuidePdf({ brandName, color: brandColor, identity: id, pillars: pillars ?? [], tone, watermark, footer }).save(brandGuideFileName(brandName));
+      const [{ buildBrandGuidePdf, brandGuideFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/brandGuidePdf"), import("@/lib/pdfLogo")]);
+      const logo = await loadLogoForPdf(logoUrl);
+      buildBrandGuidePdf({ brandName, color: brandColor, identity: id, pillars: pillars ?? [], tone, watermark, footer, logo }).save(brandGuideFileName(brandName));
     } finally {
       setExporting(false);
     }

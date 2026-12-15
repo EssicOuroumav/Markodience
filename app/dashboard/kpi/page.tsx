@@ -45,6 +45,7 @@ export default async function KpiPage() {
             brandId={active.id}
             brandName={active.name}
             brandColor={active.primary_color}
+            logoUrl={active.logo_url}
             deadlineDay={brand?.kpi_deadline_day ?? 5}
             initial={(reports as KpiReport[]) ?? []}
             watermark={PLANS[plan].exportWatermark}
