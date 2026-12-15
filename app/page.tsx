@@ -47,7 +47,7 @@ const STEPS = [
 const PLAN_BULLETS: Record<"gratuit" | "pro" | "agence", string[]> = {
   gratuit: ["1 profil de marque", "Identité, piliers, tonalité", "Exports avec filigrane"],
   pro: ["Jusqu’à 3 profils de marque", "Audit, ligne éditoriale, KPIs, règles, Guide Lives", "Workflow de validation", "Exports sans filigrane"],
-  agence: ["Jusqu’à 10 profils de marque", "Tout le palier Pro", "Marque blanche et export multi-clients", "Facturé par siège, 2 minimum"],
+  agence: ["Jusqu’à 10 profils de marque", "Tout le palier Pro", "Marque blanche et export multi-clients", "Facturé par licence, 2 minimum"],
 };
 
 export default async function Home(props: { searchParams: Promise<{ compte?: string }> }) {
@@ -253,7 +253,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
                     <h3 className="text-[22px]">{p.label}</h3>
                     <p className="mt-4 text-[40px] font-semibold leading-none tracking-[-0.03em]">
                       {id === "gratuit" ? "0" : id === "pro" ? "12 000" : "18 000"}
-                      <span className={`ml-1.5 text-[16px] font-normal ${featured ? "text-white/60" : "text-ink-secondary"}`}>XOF{id === "gratuit" ? "" : id === "pro" ? " / mois" : " / siège / mois"}</span>
+                      <span className={`ml-1.5 text-[16px] font-normal ${featured ? "text-white/60" : "text-ink-secondary"}`}>XOF{id === "gratuit" ? "" : id === "pro" ? " / mois" : " / licence / mois"}</span>
                     </p>
                     <ul className="mt-7 flex-1 space-y-3">
                       {PLAN_BULLETS[id].map((b) => (

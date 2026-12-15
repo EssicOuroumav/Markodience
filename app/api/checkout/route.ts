@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return fail(400, "Requête invalide.");
   const { plan } = parsed.data;
   const seats = normalizeSeats(plan, parsed.data.seats ?? (plan === "pro" ? 1 : undefined));
-  if (seats === null) return fail(400, plan === "agence" ? "Le palier Agence demande au moins 2 sièges." : "Nombre de sièges invalide.");
+  if (seats === null) return fail(400, plan === "agence" ? "Le palier Agence demande au moins 2 licences." : "Nombre de licences invalide.");
 
   const resolved = getProvider();
   if ("error" in resolved) return fail(503, "Le paiement n'est pas encore disponible. Réessayez bientôt.");
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   try {
     const invoice = await resolved.provider.createInvoice({
       amount,
-      description: `Markodience ${PLANS[plan].label}${plan === "agence" ? ` (${seats} sièges)` : ""} - 1 mois`,
+      description: `Markodience ${PLANS[plan].label}${plan === "agence" ? ` (${seats} licences)` : ""} - 1 mois`,
       ref: payment.id,
       returnUrl: `${base}/payment/return?ref=${payment.id}`,
       cancelUrl: `${base}/dashboard/upgrade?status=cancelled`,

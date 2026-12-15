@@ -6,7 +6,7 @@ import { PLANS, MAX_SEATS, formatXof, priceFor, type PlanId } from "@/lib/plans"
 const BULLETS: Record<PlanId, string[]> = {
   gratuit: ["1 profil de marque", "Identité, piliers, tonalité", "Exports avec filigrane"],
   pro: ["Jusqu'à 3 profils de marque", "Audit, ligne éditoriale, KPIs, règles, Guide Lives", "Exports sans filigrane"],
-  agence: ["Jusqu'à 10 profils de marque", "Tout le palier Pro", "Marque blanche et export multi-clients", "Facturé par siège (2 minimum)"],
+  agence: ["Jusqu'à 10 profils de marque", "Tout le palier Pro", "Marque blanche et export multi-clients", "Facturé par licence (2 minimum)"],
 };
 
 export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
@@ -54,11 +54,11 @@ export default function PricingCards({ currentPlan }: { currentPlan: PlanId }) {
               </p>
               {id === "agence" && (
                 <div className="mt-2 flex items-center gap-2">
-                  <label htmlFor="seats" className="caption">Sièges</label>
-                  <button type="button" className="btn-secondary !px-3 !py-1" aria-label="Moins de sièges" onClick={() => setSeats((s) => Math.max(minSeats, s - 1))}>−</button>
+                  <label htmlFor="seats" className="caption">Licences</label>
+                  <button type="button" className="btn-secondary !px-3 !py-1" aria-label="Moins de licences" onClick={() => setSeats((s) => Math.max(minSeats, s - 1))}>−</button>
                   <input id="seats" type="number" min={minSeats} max={MAX_SEATS} className="input !w-20 !py-1.5 text-center" value={seats}
                     onChange={(e) => setSeats(Math.min(MAX_SEATS, Math.max(minSeats, Math.floor(Number(e.target.value)) || minSeats)))} />
-                  <button type="button" className="btn-secondary !px-3 !py-1" aria-label="Plus de sièges" onClick={() => setSeats((s) => Math.min(MAX_SEATS, s + 1))}>+</button>
+                  <button type="button" className="btn-secondary !px-3 !py-1" aria-label="Plus de licences" onClick={() => setSeats((s) => Math.min(MAX_SEATS, s + 1))}>+</button>
                 </div>
               )}
               {id === "agence" && <p className="caption mt-1">{seats} × {formatXof(PLANS.agence.pricePerSeat ?? 0)}</p>}
