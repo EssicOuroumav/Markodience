@@ -64,7 +64,7 @@ export const planImportSchema = z.object({
   piliers: z.array(pilier).min(1, { error: "au moins un pilier est nécessaire" }).max(12),
   reseaux: z.array(reseau).max(10).default([]),
   leviers_organiques: z.array(z.object({ nom: txt(80), action: txt(400), frequence: opt(80) })).max(40).optional(),
-  indicateurs: z.array(z.object({ nom: txt(80), unite: opt(40), objectif: z.number().optional() })).max(40).optional(),
+  indicateurs: z.array(z.object({ nom: txt(80), unite: opt(20), objectif: z.number().optional() })).max(40).optional(),
 });
 export type PlanImport = z.infer<typeof planImportSchema>;
 

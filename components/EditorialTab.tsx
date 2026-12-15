@@ -9,6 +9,7 @@ import { createWeek } from "@/lib/manualEntry";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
+import ImportPlanPanel from "./ImportPlanPanel";
 import EmptyState from "./EmptyState";
 import { NetworkInfo } from "./StrategyBlocks";
 import LineView, { type LineRow, type RowPatch } from "./editorial/LineView";
@@ -43,6 +44,7 @@ export default function EditorialTab({
   brandId,
   initialLines,
   initialEntries,
+  pillarCount = 0,
   profiles = {},
   initialRows = [],
   pillarRoles = {},
@@ -50,6 +52,7 @@ export default function EditorialTab({
   brandId: string;
   initialLines: Line[];
   initialEntries: Entry[];
+  pillarCount?: number;
   profiles?: Record<string, NetworkStage>;
   initialRows?: LineRow[];
   pillarRoles?: Record<string, string>;
@@ -70,6 +73,7 @@ export default function EditorialTab({
   const [weekDate, setWeekDate] = useState("");
   const [weekTheme, setWeekTheme] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -203,6 +207,7 @@ export default function EditorialTab({
     <section>
       <PageHeader tab="editorial">
           <SaveIndicator state={save} />
+          <button type="button" className="btn-secondary" onClick={() => setImporting((v) => !v)} aria-expanded={importing}>Importer un plan</button>
           <div ref={menuRef} className="relative">
             <button type="button" className="btn-secondary gap-2" aria-haspopup="listbox" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
               {active?.channel ?? "Choisir un canal"} <span aria-hidden className="text-ink-secondary">▾</span>
@@ -223,6 +228,8 @@ export default function EditorialTab({
             )}
           </div>
         </PageHeader>
+
+      {importing && <ImportPlanPanel brandId={brandId} existing={{ pillars: pillarCount, channels: lines.map((l) => l.channel ?? "")}} onClose={() => setImporting(false)} />}
 
       {lines.length > 0 && (
         <div role="tablist" aria-label="Canaux" className="mt-2 flex gap-2 overflow-x-auto pb-1">

@@ -40,7 +40,7 @@ function memDb(seed: Record<string, Row[]> = {}, opts: { denyDelete?: string[] }
       gte: (c: string, v: string) => (filters.push((r) => r[c] >= v), b),
       lte: (c: string, v: string) => (filters.push((r) => r[c] <= v), b),
       in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[c])), b),
-      or: (_s: string) => (filters.push((r) => r.caption == null || r.caption === ""), b),
+      or: () => (filters.push((r) => r.caption == null || r.caption === ""), b),
       select: () => b,
       maybeSingle: async () => ({ data: (await run()).data?.[0] ?? null, error: null }),
       single: async () => ({ data: (await run()).data?.[0] ?? null, error: null }),
@@ -169,8 +169,12 @@ describe("l'import n'appelle pas l'IA et les lectures strictes de l'IA ne change
   });
   it("les schémas stricts de génération gardent leurs minimums", () => {
     expect(organicStage.safeParse({ levers: [{ title: "a", why: "b", action: "c" }] }).success).toBe(false);
-    expect(networkStage.shape.rules.minLength).toBe(4);
-    expect(kpiStage.shape.rows.minLength).toBe(4);
+    const net = (n: number) => ({ network: "x", headline: "x", lead: "x", frequency: "x", format: "x", best_hours: "x", rules_title: "x", rules: Array.from({ length: n }, () => ({ label: "a", text: "b" })), method: "x" });
+    expect(networkStage.safeParse(net(3)).success).toBe(false);
+    expect(networkStage.safeParse(net(4)).success).toBe(true);
+    const kpi = (n: number) => ({ intro: "x", rows: Array.from({ length: n }, () => ({ indicator: "a", by_network: [{ network: "n", target: "t" }], cadence: "c" })), cadences: [{ title: "a", text: "b" }, { title: "c", text: "d" }] });
+    expect(kpiStage.safeParse(kpi(3)).success).toBe(false);
+    expect(kpiStage.safeParse(kpi(4)).success).toBe(true);
   });
   it("les schémas de lecture acceptent un plan importé plus court", () => {
     expect(organicRead.safeParse({ levers: [{ title: "a", why: "", action: "c" }] }).success).toBe(true);

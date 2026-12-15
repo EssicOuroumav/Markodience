@@ -4,7 +4,7 @@ import { getDashboardContext } from "@/lib/brand";
 import { lockedView } from "@/lib/gate";
 import { footerBrand } from "@/lib/whiteLabel";
 import { KpiPlanTable } from "@/components/StrategyBlocks";
-import { kpiStage } from "@/lib/plan/schemas";
+import { kpiRead } from "@/lib/plan/schemas";
 import { PLANS } from "@/lib/plans";
 import { customIndicators, normalizeObjectives } from "@/lib/objectives";
 
@@ -21,7 +21,7 @@ export default async function KpiPage() {
     supabase.from("kpi_values").select("id, definition_id, month, value").eq("brand_profile_id", active.id).order("month", { ascending: false }).limit(1500),
     supabase.from("kpi_actions").select("id, definition_id, title, owner, due_date, status, created_at").eq("brand_profile_id", active.id).order("created_at", { ascending: false }).limit(150),
   ]);
-  const planned = kpiStage.safeParse(strategy?.kpi_plan);
+  const planned = kpiRead.safeParse(strategy?.kpi_plan);
   return (
     <>
     <KpiTab
