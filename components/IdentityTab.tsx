@@ -285,7 +285,7 @@ export default function IdentityTab({
         ) : (
           <div className="lg:col-span-2"><ExtendIdentity brandId={brandId} what="Mission, vision, valeurs, promesse, slogan, message clé, et la charte graphique (typographie, logo, visuels) sont ajoutés." onDone={(d: IdentityExtendOutput) => { setIdentity({ ...identity, foundations: d.foundations, visual_guide: d.visual_guide }); notifyProgress(); }} /></div>
         )}
-        <article className="card-flat">
+        <article id="cibles" className="card-flat scroll-mt-6">
           <div className="flex items-center gap-3"><span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Users size={19} strokeWidth={1.8} /></span><h2 className="section-title">Cibles prioritaires</h2></div>
           <div className="mt-3 space-y-4">
             {segments.map((s, i) => {

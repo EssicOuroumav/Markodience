@@ -1,24 +1,32 @@
 import { aiAvailable } from "@/lib/ai/available";
 import Link from "next/link";
-import { ArrowRight, Pencil, Sparkles } from "lucide-react";
+import { Pencil, Sparkles } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import ScoreRing from "@/components/ScoreRing";
+import StartPath from "@/components/StartPath";
 import { getDashboardContext } from "@/lib/brand";
 import { hasBrandInfo } from "@/lib/brandInfo";
 import { dateLabel, monthLabel } from "@/lib/kpi";
 import { getOverview } from "@/lib/overview";
 import { getBrandProgress } from "@/lib/progress";
 import { POST_STATUS_LABEL, type PostStatus } from "@/lib/posts";
+import { hasFeature } from "@/lib/plans";
+import { startPath } from "@/lib/startPath";
 import { TABS } from "@/lib/tabs";
 
 export default async function DashboardHome() {
-  const { active, user, owner } = await getDashboardContext();
+  const { active, user, owner, plan } = await getDashboardContext();
   const [pr, ov] = await Promise.all([getBrandProgress(), getOverview()]);
-  const { percent, next, auditScore, kpiState, kpiDeadline, month } = pr;
-  const nextTab = next ? TABS.find((t) => t.slug === next.slug) : null;
+  const { auditScore, kpiState, kpiDeadline, month } = pr;
   const firstName = ((user.user_metadata?.full_name as string | undefined) ?? "").split(" ")[0];
   const info = ov.info;
   const intro = info.about || ov.mission;
+  const path = startPath({
+    brandId: active.id,
+    presented: !!intro || hasBrandInfo(info),
+    done: pr.done,
+    locked: (slug) => { const t = TABS.find((x) => x.slug === slug); return !!t && !hasFeature(plan, t.feature); },
+  });
 
 
   return (
@@ -45,14 +53,18 @@ export default async function DashboardHome() {
               </p>
             )}
           </div>
-          <ScoreRing value={percent} size={64} stroke={7} label={`Stratégie complète à ${percent} %`} />
+          <div className="flex flex-col items-center gap-1">
+            <ScoreRing value={path.percent} size={64} stroke={7} label={`Avancement : ${path.doneCount} étapes faites sur ${path.steps.length}`} />
+            <span className="caption font-medium">Avancement</span>
+          </div>
           <div className="flex flex-wrap gap-2">
-            {next && nextTab && <Link href={`/dashboard/${nextTab.slug}`} className="btn-primary !py-2">{next.label} <ArrowRight size={16} /></Link>}
             <Link href={aiAvailable() ? "/dashboard/plan" : "/dashboard/editorial"} className="btn-secondary !py-2"><Sparkles size={15} />{!aiAvailable() ? "Importer un plan" : ov.planBuilt ? "Mettre à jour le plan" : "Construire le plan avec l'IA"}</Link>
             <Link href={`/dashboard/brands/${active.id}`} className="btn-ghost !py-2"><Pencil size={15} />Fiche</Link>
           </div>
         </div>
       </section>
+
+      <StartPath path={path} />
 
       <section className="card-flat">
         <h2 className="section-title">Cette semaine</h2>
