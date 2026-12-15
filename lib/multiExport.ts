@@ -30,7 +30,7 @@ export function summaryCsv(rows: SummaryRow[]): string {
   return "﻿" + [head.map(cell).join(";"), ...lines].join("\r\n") + "\r\n";
 }
 
-type Brand = { id: string; name: string; primary_color: string | null };
+type Brand = { id: string; name: string; primary_color: string | null; logo_url?: string | null };
 
 /**
  * Archive des clients d'une agence : pour chaque marque, son guide de marque et son rapport KPI du mois choisi (s'il existe),
@@ -38,6 +38,7 @@ type Brand = { id: string; name: string; primary_color: string | null };
  */
 export async function buildClientsZip(supabase: SupabaseClient, brands: Brand[], month: string, footer: string): Promise<Blob> {
   const [{ default: JSZip }, { buildBrandGuidePdf, brandGuideFileName }, { buildKpiPdf, kpiFileName }] = await Promise.all([import("jszip"), import("./brandGuidePdf"), import("./kpiPdf")]);
+  const { loadLogoForPdf } = await import("./pdfLogo");
   const zip = new JSZip();
   const folders = uniqueFolderNames(brands.map((b) => b.name));
   const rows: SummaryRow[] = [];
@@ -45,17 +46,18 @@ export async function buildClientsZip(supabase: SupabaseClient, brands: Brand[],
   for (const [i, b] of brands.entries()) {
     const dir = zip.folder(folders[i]);
     if (!dir) continue;
-    const [{ data: id }, { data: pillars }, { data: tone }, { data: report }] = await Promise.all([
+    const [{ data: id }, { data: pillars }, { data: tone }, { data: report }, logo] = await Promise.all([
       supabase.from("brand_identity").select("positioning, target_segments, visual_palette, marketing_objectives, foundations, visual_guide").eq("brand_profile_id", b.id).maybeSingle(),
       supabase.from("content_pillars").select("name, description, examples").eq("brand_profile_id", b.id),
       supabase.from("tone_voice").select("do_list, dont_list").eq("brand_profile_id", b.id).maybeSingle(),
       supabase.from("kpi_reports").select("data, submitted_at").eq("brand_profile_id", b.id).eq("month", month).maybeSingle(),
+      loadLogoForPdf(b.logo_url),
     ]);
-    if (id?.positioning) dir.file(brandGuideFileName(b.name), buildBrandGuidePdf({ brandName: b.name, color: b.primary_color, identity: id, pillars: pillars ?? [], tone, footer }).output("arraybuffer"));
+    if (id?.positioning) dir.file(brandGuideFileName(b.name), buildBrandGuidePdf({ brandName: b.name, color: b.primary_color, identity: id, pillars: pillars ?? [], tone, footer, logo }).output("arraybuffer"));
     const parsed = report ? kpiData.safeParse(report.data) : null;
     const data = parsed?.success ? parsed.data : report ? EMPTY_KPI : null;
     if (report && data) {
-      dir.file(kpiFileName(b.name, month), buildKpiPdf({ brandName: b.name, month, data, color: b.primary_color, customIndicators: customIndicators(normalizeObjectives(id?.marketing_objectives)), footer }).output("arraybuffer"));
+      dir.file(kpiFileName(b.name, month), buildKpiPdf({ brandName: b.name, month, data, color: b.primary_color, customIndicators: customIndicators(normalizeObjectives(id?.marketing_objectives)), footer, logo }).output("arraybuffer"));
     }
     rows.push({ brand: b.name, month, submitted: !!report?.submitted_at, data });
   }

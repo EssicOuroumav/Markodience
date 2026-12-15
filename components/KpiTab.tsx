@@ -10,7 +10,7 @@ import type { Indicator } from "@/lib/objectives";
 
 export type KpiReport = { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null };
 
-type Props = { brandId: string; brandName: string; brandColor?: string | null; deadlineDay: number; initial: KpiReport[]; watermark: boolean; customIndicators?: Indicator[]; footer?: string };
+type Props = { brandId: string; brandName: string; brandColor?: string | null; logoUrl?: string | null; deadlineDay: number; initial: KpiReport[]; watermark: boolean; customIndicators?: Indicator[]; footer?: string };
 
 const todayIso = () => {
   const d = new Date();
@@ -22,7 +22,7 @@ const toForm = (raw: unknown): KpiData => {
 };
 const num = (v: string) => (v === "" ? 0 : Math.max(0, Math.floor(Number(v)) || 0));
 
-export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: initialDay, initial, watermark, customIndicators = [], footer, lead, embedded = false }: Props & { lead?: React.ReactNode; embedded?: boolean }) {
+export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadlineDay: initialDay, initial, watermark, customIndicators = [], footer, lead, embedded = false }: Props & { lead?: React.ReactNode; embedded?: boolean }) {
   const supabase = createClient();
   const months = recentMonths(new Date());
   const [reports, setReports] = useState<KpiReport[]>(initial);
@@ -95,8 +95,9 @@ export default function KpiTab({ brandId, brandName, brandColor, deadlineDay: in
   }
 
   async function exportPdf(m: string, raw: unknown) {
-    const { buildKpiPdf, kpiFileName } = await import("@/lib/kpiPdf");
-    buildKpiPdf({ brandName, month: m, data: toForm(raw), watermark, color: brandColor, customIndicators, footer }).save(kpiFileName(brandName, m));
+    const [{ buildKpiPdf, kpiFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/kpiPdf"), import("@/lib/pdfLogo")]);
+    const logo = await loadLogoForPdf(logoUrl);
+    buildKpiPdf({ brandName, month: m, data: toForm(raw), watermark, color: brandColor, customIndicators, footer, logo }).save(kpiFileName(brandName, m));
   }
 
   const field = (id: string, label: string, value: number, onChange: (n: number) => void) => (

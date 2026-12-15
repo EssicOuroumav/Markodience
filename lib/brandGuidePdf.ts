@@ -2,9 +2,11 @@ import { jsPDF } from "jspdf";
 import { parseFoundations, parseVisualGuide } from "./identity";
 import { normalizeObjectives } from "./objectives";
 import { accentFrom, parseHex } from "./theme";
+import { drawLogo, logoSize } from "./pdfLogo";
 
 export type BrandGuideInput = {
   brandName: string;
+  logo?: string | null; // logo en image (adresse data: PNG ou JPEG), en haut de la couverture
   color?: string | null;
   identity: {
     positioning?: string | null;
@@ -43,7 +45,7 @@ export function pdfText(v: unknown): string {
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(pdfText).filter(Boolean) : []);
 
-export function buildBrandGuidePdf({ brandName, color, identity, pillars = [], tone, exportDate, watermark = false, footer = "Markodience" }: BrandGuideInput): jsPDF {
+export function buildBrandGuidePdf({ brandName, color, identity, pillars = [], tone, exportDate, watermark = false, footer = "Markodience", logo }: BrandGuideInput): jsPDF {
   const ACCENT = accentFrom(color).map(Math.round) as [number, number, number];
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
@@ -54,6 +56,12 @@ export function buildBrandGuidePdf({ brandName, color, identity, pillars = [], t
 
   // Couverture
   doc.setFillColor(...ACCENT).rect(0, 0, pageW, 110, "F");
+  // Logo sur un cartouche blanc, en haut à gauche de la couverture (seulement s'il est lisible)
+  const logoFit = logoSize(doc, logo);
+  if (logoFit) {
+    doc.setFillColor(255, 255, 255).roundedRect(MARGIN - 3, 15, logoFit.w + 6, logoFit.h + 6, 3, 3, "F");
+    drawLogo(doc, logo, MARGIN, 18);
+  }
   doc.setFont("helvetica", "bold").setFontSize(30).setTextColor(255, 255, 255);
   doc.text(doc.splitTextToSize(name, width) as string[], MARGIN, 60);
   doc.setFont("helvetica", "normal").setFontSize(14);
