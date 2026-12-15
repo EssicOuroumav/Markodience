@@ -5,6 +5,8 @@ import BrandSwitcher from "@/components/BrandSwitcher";
 import Sidebar from "@/components/Sidebar";
 import SubscriptionBanner from "@/components/SubscriptionBanner";
 import UpgradeToast from "@/components/UpgradeToast";
+import { AiAvailabilityProvider } from "@/components/AiAvailability";
+import { aiAvailable } from "@/lib/ai/available";
 import { getDashboardContext } from "@/lib/brand";
 import { PLANS, canCreateProfile } from "@/lib/plans";
 import { getBrandProgress } from "@/lib/progress";
@@ -30,7 +32,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <SubscriptionBanner plan={plan} periodEnd={periodEnd} owner={owner} />
           <UpgradeToast />
           <ProgressRefresher />
-          {children}
+          <AiAvailabilityProvider available={aiAvailable()}>{children}</AiAvailabilityProvider>
         </main>
       </div>
     </div>

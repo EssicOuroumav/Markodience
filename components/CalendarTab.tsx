@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Plus, Send, Sp
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { callGenerate } from "@/lib/api";
+import { AI_OFF_TITLE, useAiAvailable } from "./AiAvailability";
 import { createClient } from "@/lib/supabase/client";
 import { DOT_CLS, POST_STATUSES, POST_STATUS_LABEL, STATUS_CLS, dayTitle, groupByDate, monthGrid, monthTitle, postTitle, toIso, type Post, type PostStatus } from "@/lib/posts";
 import { notifyProgress } from "@/lib/progressEvents";
@@ -36,6 +37,7 @@ function Chip({ p, onOpen }: { p: Post; onOpen: (id: string) => void }) {
 
 export default function CalendarTab({ brandId, weeks, initialPosts, channels, pillars }: { brandId: string; weeks: WeekOption[]; initialPosts: Post[]; channels: string[]; pillars: string[] }) {
   const supabase = createClient();
+  const ai = useAiAvailable();
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const today = toIso(new Date());
   const first = initialPosts.find((p) => p.scheduled_date && p.scheduled_date >= today)?.scheduled_date ?? today;
@@ -126,8 +128,8 @@ export default function CalendarTab({ brandId, weeks, initialPosts, channels, pi
     return (
       <section>
         <PageHeader tab="posts" />
-        <EmptyState illustration="calendar" title="Planifiez d'abord vos semaines" text="Le calendrier se remplit à partir de la ligne éditoriale : construisez le plan, ou ajoutez un canal et générez ses semaines." >
-          <Link href="/dashboard/plan" className="btn-primary">Construire le plan</Link>
+        <EmptyState illustration="calendar" title="Planifiez d'abord vos semaines" text="Le calendrier se remplit à partir de la ligne éditoriale : importez un plan, ajoutez un canal et ses semaines à la main, ou construisez le plan avec l'IA lorsqu'elle est disponible." >
+          {ai ? <Link href="/dashboard/plan" className="btn-primary">Construire le plan</Link> : <Link href="/dashboard/editorial" className="btn-primary">Importer un plan</Link>}
           <Link href="/dashboard/editorial" className="btn-secondary">Ligne éditoriale</Link>
           <button type="button" className="btn-secondary" onClick={() => add()}><Plus size={16} />Ajouter une publication</button>
         </EmptyState>
@@ -158,7 +160,7 @@ export default function CalendarTab({ brandId, weeks, initialPosts, channels, pi
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <div className="min-w-[240px] flex-1"><label className="label" htmlFor="week">Semaine</label>
               <select id="week" className="input" value={weekId} onChange={(e) => setWeekId(e.target.value)}>{weeks.map((w) => <option key={w.id} value={w.id}>{w.channel} · semaine {w.week}{w.theme ? ` : ${w.theme}` : ""}</option>)}</select></div>
-            <button type="button" className="btn-primary" onClick={generateWeek} disabled={busy}><Sparkles size={16} />{busy ? "Rédaction en cours…" : "Rédiger cette semaine"}</button>
+            <button type="button" className="btn-primary" onClick={generateWeek} disabled={busy || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={16} />{busy ? "Rédaction en cours…" : "Rédiger cette semaine"}</button>
           </div>
         </details>
       )}
@@ -249,7 +251,7 @@ export default function CalendarTab({ brandId, weeks, initialPosts, channels, pi
         </div>
       )}
 
-      {open && <Overlay><PostPanel key={open.id} post={open} onClose={() => setOpenId(null)} onPatch={patch} onDelete={remove} onWrite={write} writing={writing === open.id} /></Overlay>}
+      {open && <Overlay><PostPanel key={open.id} post={open} onClose={() => setOpenId(null)} onPatch={patch} onDelete={remove} onWrite={write} aiOff={!ai} writing={writing === open.id} /></Overlay>}
       {validating && <Overlay><ValidationPanel brandId={brandId} pending={posts.filter((p) => p.status === "a_valider")} onClose={() => { setValidating(false); void reload(); }} /></Overlay>}
     </section>
   );

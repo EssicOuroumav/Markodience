@@ -4,6 +4,7 @@ import { UploadCloud, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
@@ -22,6 +23,7 @@ const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day:
 
 export default function AuditTab({ brandId, initial }: { brandId: string; initial: AuditRow[] }) {
   const supabase = createClient();
+  const ai = useAiAvailable();
   const [audits, setAudits] = useState<AuditRow[]>(initial);
   const [network, setNetwork] = useState<AuditNetwork | null>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -151,9 +153,10 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
 
       {error && <GenerateError message={error} onRetry={run} />}
 
-      <button type="button" className="btn-primary mt-6" disabled={picked.length === 0 || !network || loading} onClick={run}>
+      <button type="button" className="btn-primary mt-6" disabled={picked.length === 0 || !network || loading || !ai} title={ai ? undefined : AI_OFF_TITLE} onClick={run}>
         {loading ? "Analyse en cours…" : network ? `Lancer l'audit ${network}` : "Lancer l'audit"}
       </button>
+      {!ai && <div className="mt-3"><NoAiNotice what="L'analyse automatique des captures n'est pas disponible pour le moment." manual="Vos audits précédents restent consultables. " /></div>}
       {picked.length > 0 && !network && <p className="caption mt-2">Choisissez le réseau ci-dessus pour lancer l&apos;audit.</p>}
 
       {current && (

@@ -10,6 +10,7 @@ import GenerateError from "./GenerateError";
 import ObjectiveMeasure from "./ObjectiveMeasure";
 import { normalizeObjectives, type KpiPoint, type Objective } from "@/lib/objectives";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import PageHeader from "./PageHeader";
 import ExtendIdentity from "./ExtendIdentity";
 import { FOUNDATION_FIELDS, parseFoundations, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
@@ -63,6 +64,7 @@ export default function IdentityTab({
   kpiReports?: KpiPoint[];
 }) {
   const supabase = createClient();
+  const ai = useAiAvailable();
   const [identity, setIdentity] = useState<Identity | null>(initial?.positioning ? initial : null);
   const [save, setSave] = useState<SaveState>("idle");
   const [loading, setLoading] = useState(false);
@@ -219,7 +221,8 @@ export default function IdentityTab({
         <div className="sticky bottom-4 z-10 mt-8">
           <div className="glass-float flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4 shadow-pop">
             <p className="flex items-center gap-2 text-[14px] text-ink-secondary"><ShieldCheck size={17} className="text-success" />Vos réponses restent privées et servent uniquement à générer votre identité.</p>
-            <button type="button" className="btn-primary" onClick={generate} disabled={loading}><Sparkles size={18} />Générer mon identité de marque</button>
+            <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer mon identité de marque</button>
+            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vos piliers, votre ligne éditoriale et votre calendrier se remplissent à la main, sans elle. " />}
           </div>
         </div>
       </section>

@@ -4,6 +4,7 @@ import { Check, ChevronDown, Lightbulb, Plus, Sparkles, Trash2, X } from "lucide
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { callGenerate } from "@/lib/api";
+import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { createClient } from "@/lib/supabase/client";
 import { evaluatePillar, VERDICT_LABEL, type ChainRow, type MethodStep } from "@/lib/strategy/evaluate";
 import { PRIORITIES, PRIORITY_LABEL, type Diagnostic, type Priority } from "@/lib/strategy/schemas";
@@ -71,6 +72,7 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
   brandId: string; initial: Pillar[]; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; steps: MethodStep[]; chain: ChainRow[]; ideaCounts: Record<string, { total: number; kept: number }>;
 }) {
   const supabase = createClient();
+  const ai = useAiAvailable();
   const [pillars, setPillars] = useState<Pillar[]>(initial);
   const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(initialDiag);
   const [counts, setCounts] = useState(initialCounts);
@@ -159,7 +161,8 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
           <div><label className="label" htmlFor="problem">Problème actuel de communication <span className="font-normal text-ink-secondary">(facultatif)</span></label>
             <textarea id="problem" rows={3} className="input" maxLength={800} placeholder="Ex. : beaucoup de vues mais peu de dons ; le public ne comprend pas ce que nous faisons." value={problem} onChange={(e) => setProblem(e.target.value)} /></div>
         </div>
-        <button type="button" className="btn-primary mt-4" onClick={build} disabled={loading !== null}><Sparkles size={16} />{loading === "build" ? "Analyse en cours…" : pillars.length ? "Refaire l'analyse et les piliers" : "Analyser mon brief et construire les piliers"}</button>
+        {!ai && <div className="mt-4"><NoAiNotice what="L'analyse automatique du brief n'est pas disponible pour le moment." manual="Ajoutez vos piliers à la main ci-dessous. " /></div>}
+        <button type="button" className="btn-primary mt-4" onClick={build} disabled={loading !== null || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={16} />{loading === "build" ? "Analyse en cours…" : pillars.length ? "Refaire l'analyse et les piliers" : "Analyser mon brief et construire les piliers"}</button>
       </details>
       {error && <GenerateError message={error} onRetry={() => setError(null)} />}
       {pctNote && <p role="status" className="caption text-warning">{pctNote}</p>}
@@ -243,7 +246,7 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Link href={`/dashboard/ideas?pillar=${p.id}`} className="btn-secondary !py-1.5 text-[14px]"><Lightbulb size={15} />{counts[p.id]?.total ? `${counts[p.id].total} idée${counts[p.id].total > 1 ? "s" : ""}` : "Banque d'idées"}</Link>
-                    <button type="button" className="btn-secondary !py-1.5 text-[14px]" onClick={() => genIdeas(p)} disabled={loading !== null}><Sparkles size={15} />{loading === p.id ? "Génération…" : "Générer des idées"}</button>
+                    <button type="button" className="btn-secondary !py-1.5 text-[14px]" onClick={() => genIdeas(p)} disabled={loading !== null || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={15} />{loading === p.id ? "Génération…" : "Générer des idées"}</button>
                     <button type="button" className="btn-ghost ml-auto !px-3 text-[14px] text-ink-secondary hover:text-danger" onClick={() => remove(p.id)}><Trash2 size={15} />Supprimer</button>
                   </div>
                 </article>

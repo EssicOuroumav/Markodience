@@ -3,11 +3,13 @@
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { callGenerate } from "@/lib/api";
+import { AI_OFF_TITLE, useAiAvailable } from "./AiAvailability";
 import type { IdentityExtendOutput } from "@/lib/identity";
 import GenerateError from "./GenerateError";
 
 /** Complète une identité créée avant l'ajout des fondations et de la charte, sans toucher au reste. */
 export default function ExtendIdentity({ brandId, onDone, what }: { brandId: string; onDone: (d: IdentityExtendOutput) => void; what: string }) {
+  const ai = useAiAvailable();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function run() {
@@ -24,7 +26,7 @@ export default function ExtendIdentity({ brandId, onDone, what }: { brandId: str
       <h2 className="mt-3 text-[20px]">Compléter l&apos;identité de la marque</h2>
       <p className="mx-auto mt-1 max-w-lg text-[15px] text-ink-secondary">{what} Votre positionnement, vos cibles et vos objectifs ne sont pas modifiés.</p>
       {error && <GenerateError message={error} onRetry={run} />}
-      <button type="button" className="btn-primary mt-4" onClick={run} disabled={loading}>{loading ? "Génération en cours…" : "Compléter maintenant"}</button>
+      <button type="button" className="btn-primary mt-4" onClick={run} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}>{loading ? "Génération en cours…" : "Compléter maintenant"}</button>
     </div>
   );
 }

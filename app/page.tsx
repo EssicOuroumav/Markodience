@@ -21,32 +21,30 @@ const LINKS = [
 ];
 
 const FEATURES: { art: IllustrationName; title: string; text: string }[] = [
-  { art: "identity", title: "Identité de marque", text: "Positionnement, cibles et palette générés à partir de quelques questions, puis modifiables en un clic." },
-  { art: "audit", title: "Audit", text: "Déposez vos captures ou PDF : un score sur 100, vos points forts et des priorités d’amélioration." },
-  { art: "pillars", title: "Piliers de contenu", text: "3 à 5 grands thèmes qui donnent de la cohérence à chacune de vos publications." },
-  { art: "chat", title: "Tonalité & voix", text: "Ce qu’on dit, ce qu’on évite : la voix de la marque, claire pour toute l’équipe." },
-  { art: "calendar", title: "Ligne éditoriale", text: "Une trame hebdomadaire par canal, avec rotation des piliers et validation horodatée." },
-  { art: "chart", title: "KPIs & reporting", text: "Saisie mensuelle, rappel d’échéance et export PDF prêt à envoyer à vos clients." },
-  { art: "rules", title: "Règles opérationnelles", text: "Planning, visuels, communauté, RGPD : toutes les règles de travail au même endroit." },
-  { art: "live", title: "Guide Lives", text: "Trame par objectif, équipe, scripts et réponses rapides à copier en un clic pendant le live." },
+  { art: "pillars", title: "Piliers de contenu", text: "Les grands thèmes qui donnent de la cohérence à chacune de vos publications, avec la part de chacun." },
+  { art: "calendar", title: "Ligne éditoriale", text: "Une trame hebdomadaire par réseau, que vous écrivez à la main ou que vous importez depuis un fichier." },
+  { art: "calendar", title: "Calendrier", text: "Vos publications semaine par semaine, avec légende, statut et export pour votre agenda." },
+  { art: "identity", title: "Stratégie organique", text: "Des actions sans budget publicitaire, à ajouter, ordonner et cocher une fois faites." },
+  { art: "chart", title: "Performance", text: "Vos indicateurs saisis chaque mois, leurs tendances et un rapport PDF prêt à envoyer." },
+  { art: "audit", title: "Audit", text: "Une note sur 100 pour votre présence en ligne, avec les priorités d’amélioration." },
 ];
 
 const PERSONAS = [
   { key: "aspirant", art: PersonaAspirant, alt: "Une aspirante community manager apprend à structurer sa première marque", title: "Aspirants et entrepreneurs solo", text: "Vous gérez votre première marque, la vôtre ou celle d’un premier client, et vous voulez être guidé.", points: ["Questions simples, stratégie générée", "Aucune expertise préalable requise", "Démarrage gratuit"] },
   { key: "confirmed", art: PersonaConfirmed, alt: "Un community manager confirmé suit plusieurs clients depuis son téléphone", title: "Community managers confirmés", text: "Vous jonglez entre plusieurs clients et vous voulez gagner du temps tout en restant irréprochable.", points: ["Plusieurs marques depuis un seul compte", "Calendrier et validation par semaine", "Rapports PDF professionnels"] },
-  { key: "team", art: PersonaTeam, alt: "Une équipe d’agence travaille ensemble sur la stratégie d’une marque", title: "Agences et équipes", text: "Vous coordonnez une équipe et plusieurs clients, avec des règles de travail partagées.", points: ["Jusqu’à 10 marques", "Règles opérationnelles communes", "Guide Lives pour les équipes"] },
+  { key: "team", art: PersonaTeam, alt: "Une équipe d’agence travaille ensemble sur la stratégie d’une marque", title: "Agences et équipes", text: "Vous coordonnez une équipe et plusieurs clients, avec des règles de travail partagées.", points: ["Jusqu’à 10 marques", "Une stratégie par marque", "Plans importés en un clic"] },
 ] as const;
 
 const STEPS = [
   { n: "1", title: "Créez votre espace", text: "Un compte, un profil de marque avec son logo et sa couleur. Gérez plusieurs marques depuis le même compte." },
-  { n: "2", title: "Générez votre stratégie", text: "Répondez à quelques questions : identité, piliers, tonalité et ligne éditoriale se construisent pour vous." },
+  { n: "2", title: "Construisez votre stratégie", text: "Saisissez-la à la main, importez un plan depuis un fichier, ou laissez l’IA vous proposer une base (option). Tout reste modifiable." },
   { n: "3", title: "Pilotez et validez", text: "Suivez l’avancement semaine par semaine, faites valider vos contenus et envoyez vos rapports PDF." },
 ];
 
 
 const PLAN_BULLETS: Record<"gratuit" | "pro" | "agence", string[]> = {
   gratuit: ["1 profil de marque", "Identité, piliers, tonalité", "Exports avec filigrane"],
-  pro: ["Jusqu’à 3 profils de marque", "Audit, ligne éditoriale, KPIs, règles, Guide Lives", "Workflow de validation", "Exports sans filigrane"],
+  pro: ["Jusqu’à 3 profils de marque", "Audit, ligne éditoriale, calendrier, performance, import de plan", "Workflow de validation", "Exports sans filigrane"],
   agence: ["Jusqu’à 10 profils de marque", "Tout le palier Pro", "Marque blanche et export multi-clients", "Facturé par licence, 2 minimum"],
 };
 
@@ -177,7 +175,7 @@ export default async function Home(props: { searchParams: Promise<{ compte?: str
             <Reveal className="mx-auto max-w-2xl text-center">
               <p className="eyebrow">Fonctionnalités</p>
               <h2 className="mt-3 text-[clamp(30px,4vw,44px)] leading-tight tracking-[-0.03em]">Tout ce qu’il faut pour piloter une marque</h2>
-              <p className="mt-4 text-[18px] text-ink-secondary">Huit modules qui travaillent ensemble : ce que vous définissez dans l’identité nourrit les piliers, la tonalité, puis la ligne éditoriale.</p>
+              <p className="mt-4 text-[18px] text-ink-secondary">Six écrans qui travaillent ensemble : votre marque nourrit les piliers, puis la ligne éditoriale, puis le calendrier. L’IA est une option, jamais une obligation.</p>
             </Reveal>
             <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f, i) => {
