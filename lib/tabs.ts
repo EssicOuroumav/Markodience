@@ -2,7 +2,7 @@ import type { Feature } from "./plans";
 
 export const TABS = [
   { slug: "plan", optional: true, description: "Décrivez votre organisation : l'IA construit le plan complet étape par étape et le met en place dans vos onglets.", label: "Plan stratégique", ready: true, feature: "editorial" as Feature, pitch: "Décrivez votre organisation en quelques lignes : l'IA construit l'identité, les piliers, le calendrier de l'année, la ligne éditoriale de chaque réseau, les règles et les indicateurs, puis les met en place dans vos onglets." },
-  { slug: "identity", description: "Mission, valeurs, positionnement, cibles et objectifs : les fondations de la marque.", label: "Identité de marque", ready: true, feature: "identity" as Feature, pitch: "" },
+  { slug: "identity", description: "Mission, valeurs, positionnement, cibles et objectifs : les fondations de la marque.", label: "Ma marque", ready: true, feature: "identity" as Feature, pitch: "" },
   { slug: "personas", description: "Les publics à toucher : leurs besoins, leurs freins, la façon de leur parler et ce qui les pousse à agir.", label: "Cibles & personas", ready: true, feature: "identity" as Feature, pitch: "" },
   { slug: "charter", hidden: true, description: "Couleurs, typographie, règles du logo et style de visuels : le cadre à remettre à un graphiste ou à un partenaire.", label: "Charte graphique", ready: true, feature: "identity" as Feature, pitch: "" },
   { slug: "audit", description: "Analysez vos captures et PDF pour obtenir un score et des priorités d’amélioration.", label: "Audit", ready: true, feature: "audit" as Feature, pitch: "Analysez vos captures et PDF : score, points forts et priorités d'amélioration, en cohérence avec votre positionnement." },
@@ -24,11 +24,10 @@ export const TABS = [
 export const VISIBLE_TABS = TABS.filter((t) => !("hidden" in t));
 
 /**
- * Menu minimal : ce qu'un community manager utilise chaque jour. Le reste n'est pas supprimé : il est rangé sous « Plus »
- * (toutes les pages et leurs données restent, le plan et l'assistant s'en servent). « Plan stratégique » n'est mis en avant que
- * tant que la ligne éditoriale n'existe pas : c'est l'assistant de démarrage.
+ * Menu : les six outils du quotidien, dans l'ordre de travail. Tout le reste (Ma marque, plan, assistant, médiathèque…)
+ * n'est pas supprimé : les pages et leurs données restent accessibles par leur adresse ; le plan se lance depuis la vue d'ensemble.
  */
-export const ESSENTIAL_SLUGS = ["editorial", "posts", "audit", "assistant"] as const;
+export const MENU_SLUGS = ["pillars", "editorial", "posts", "organic", "kpi", "audit"] as const;
 
 export type TabSlug = (typeof TABS)[number]["slug"];
 
@@ -60,8 +59,5 @@ export const TAB_GROUP: Record<TabSlug, TabGroupId> = {
   kpi: "analyse",
 };
 
-const isEssential = (slug: string) => (ESSENTIAL_SLUGS as readonly string[]).includes(slug);
-/** Entrées toujours visibles du menu, dans l'ordre voulu. */
-export const ESSENTIAL_TABS = ESSENTIAL_SLUGS.flatMap((slug) => VISIBLE_TABS.filter((t) => t.slug === slug));
-/** Le reste, rangé sous « Plus ». */
-export const MORE_TABS = VISIBLE_TABS.filter((t) => !isEssential(t.slug));
+/** Entrées d'outils du menu, dans l'ordre voulu. */
+export const MENU_TABS = MENU_SLUGS.flatMap((slug) => VISIBLE_TABS.filter((t) => t.slug === slug));
