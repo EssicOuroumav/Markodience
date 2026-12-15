@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { copyPostText, type Post } from "@/lib/posts";
 
 /** Bouton « Copier le texte » d'une ligne du calendrier : copie sans ouvrir la publication. */
 export default function CopyTextButton({ post }: { post: Pick<Post, "caption" | "call_to_action" | "hashtags"> }) {
   const [state, setState] = useState<"idle" | "copied" | "error">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   async function copy(e: React.MouseEvent) {
     e.stopPropagation();
     const r = await copyPostText(post, typeof navigator === "undefined" ? undefined : navigator.clipboard);
     if (r === "empty") return;
     setState(r === "copied" ? "copied" : "error");
-    setTimeout(() => setState("idle"), 2000);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("idle"), 2000);
   }
   return (
     <button
