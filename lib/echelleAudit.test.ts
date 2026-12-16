@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import AuditScale from "../components/AuditScale";
 import { AUDIT_CRITERIA, noteHint } from "./auditGrid";
 
 describe("échelle concrète de la grille d'audit", () => {
@@ -25,9 +28,10 @@ describe("échelle concrète de la grille d'audit", () => {
 
   it("l'écran affiche les repères sous chaque critère et en info-bulle", () => {
     const src = readFileSync(join(process.cwd(), "components/AuditTab.tsx"), "utf8");
-    expect(src).toMatch(/c\.scale\[0\]/);
-    expect(src).toMatch(/c\.scale\[3\]/);
-    expect(src).toMatch(/c\.scale\[5\]/);
+    expect(src).toMatch(/<AuditScale scale=\{c\.scale\} \/>/);
+    const c = AUDIT_CRITERIA.find((x) => x.id === "regularite")!;
+    const html = renderToStaticMarkup(createElement(AuditScale, { scale: c.scale }));
+    for (const n of [0, 3, 5] as const) expect(html).toContain(`<b class="font-semibold text-ink">${n}</b> : ${c.scale[n].replace(/'/g, "&#x27;")}`);
     expect(src).toMatch(/title=\{noteHint\(c, n\)\}/);
   });
 });

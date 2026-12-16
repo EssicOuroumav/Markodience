@@ -7,6 +7,7 @@ import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
 import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
+import AuditScale from "./AuditScale";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
 import GenerateError from "./GenerateError";
@@ -188,11 +189,7 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
           {AUDIT_CRITERIA.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
               <span className="min-w-[220px] flex-1"><span className="block text-[15px] font-medium">{c.label}</span><span className="caption">{c.hint}</span>
-                <span className="mt-1.5 grid gap-0.5 text-[13px] text-ink-secondary">
-                  <span><b className="font-semibold text-ink">0</b> : {c.scale[0]}</span>
-                  <span><b className="font-semibold text-ink">3</b> : {c.scale[3]}</span>
-                  <span><b className="font-semibold text-ink">5</b> : {c.scale[5]}</span>
-                </span>
+                <AuditScale scale={c.scale} />
               </span>
               <div role="radiogroup" aria-label={`Note pour ${c.label}`} className="flex gap-1">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
