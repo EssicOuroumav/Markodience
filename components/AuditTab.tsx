@@ -1,12 +1,13 @@
 "use client";
 
-import { UploadCloud, X } from "lucide-react";
+import { Trash2, UploadCloud, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
 import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
+import { afterDelete, deleteAudit } from "@/lib/auditActions";
 import AuditScale from "./AuditScale";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
@@ -37,6 +38,18 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
   const [grid, setGrid] = useState<Record<string, number>>({});
   const [gridError, setGridError] = useState<string | null>(null);
   const [gridSaving, setGridSaving] = useState(false);
+
+  const [listError, setListError] = useState<string | null>(null);
+
+  async function removeAudit(a: AuditRow) {
+    if (!window.confirm("Supprimer cet audit ? Son score, son résultat et les fichiers envoyés seront effacés définitivement.")) return;
+    setListError(null);
+    const r = await deleteAudit(supabase, brandId, a.id);
+    if (!r.ok) return setListError(r.error);
+    const next = afterDelete(audits, current, a.id);
+    setAudits(next.audits);
+    setCurrent(next.current);
+  }
 
   async function saveGrid() {
     setGridError(null);
@@ -214,20 +227,22 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
 
       <div className="mt-14">
         <h2 className="section-title">Historique des audits</h2>
+        {listError && <p role="alert" className="mt-3 text-[15px] text-danger">{listError}</p>}
         {audits.length === 0 ? (
           <div className="mt-4"><EmptyState illustration="audit" title="Aucun audit pour l’instant" text="Déposez vos captures ou PDF ci-dessus et lancez votre premier audit : le score apparaîtra ici." /></div>
         ) : (
           <ul className="mt-4 space-y-3">
             {audits.map((a) => (
-              <li key={a.id}>
+              <li key={a.id} className="flex items-center gap-2">
                 <button type="button" onClick={() => { setCurrent(a); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                  className="card flex w-full items-center gap-4 text-left" aria-label={`Voir l'audit du ${dateFr(a.created_at)}`}>
+                  className="card flex min-w-0 flex-1 items-center gap-4 text-left" aria-label={`Voir l'audit du ${dateFr(a.created_at)}`}>
                   <span className="text-[28px] font-semibold tracking-heading">{scoreOf(a.report_data) ?? "–"}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2 text-[15px] font-medium">{dateFr(a.created_at)}{networkOf(a.report_data) && <span className="chip">{networkOf(a.report_data)}</span>}</span>
                     <span className="block truncate text-[14px] text-ink-secondary">{summaryOf(a.report_data)}</span>
                   </span>
                 </button>
+                <button type="button" aria-label={`Supprimer l'audit du ${dateFr(a.created_at)}`} onClick={() => removeAudit(a)} className="rounded-full p-2 text-ink-secondary hover:bg-black/5 hover:text-danger"><Trash2 size={17} /></button>
               </li>
             ))}
           </ul>
