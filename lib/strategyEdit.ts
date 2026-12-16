@@ -2,7 +2,9 @@ import type { Db } from "./manualEntry";
 
 /** Édition à la main de la stratégie organique et des fiches réseau (sans IA). Fonctions pures + écritures dans brand_strategy. */
 
-export type Lever = { title: string; why: string; action: string };
+import { normalizeLever, type Lever } from "./organicLever";
+
+export type { Lever };
 export type Rule = { label: string; text: string };
 export type NetworkPatch = Partial<{ frequency: string; format: string; best_hours: string; rules: Rule[] }>;
 
@@ -18,7 +20,10 @@ export function addLever(levers: Lever[], done: number[], lever: Lever): State &
 
 /** Dernier garde-fou avant écriture : un titre ou une action vide ferait rejeter toute la liste à la relecture. */
 export function sanitizeLevers(levers: Lever[]): Lever[] {
-  return levers.slice(0, MAX_LEVERS).map((l) => ({ title: l.title.trim() || "Levier", why: l.why ?? "", action: l.action.trim() || "À préciser" }));
+  return levers.slice(0, MAX_LEVERS).map((l) => {
+    const n = normalizeLever(l);
+    return { ...n, title: n.title.trim() || "Levier", action: n.action.trim() || "À préciser" };
+  });
 }
 
 export function updateLever(levers: Lever[], index: number, patch: Partial<Lever>): Lever[] {

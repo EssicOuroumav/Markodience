@@ -73,7 +73,13 @@ export type TemplatesStage = z.infer<typeof templatesStage>;
 export const organicStage = z.object({ levers: z.array(z.object({ title: text(60), why: text(260), action: text(200) })).min(8).max(14) });
 export type OrganicStage = z.infer<typeof organicStage>;
 /** Lecture d'un plan écrit hors de l'application (import) : mêmes champs, minimums assouplis. La génération par l'IA garde les schémas stricts ci-dessus. */
-export const organicRead = z.object({ levers: z.array(z.object({ title: text(60), why: z.string().max(260).default(""), action: text(200) })).min(1).max(40) });
+export const organicRead = z.object({
+  levers: z.array(z.object({
+    title: text(60), why: z.string().max(260).default(""), action: text(200),
+    // Ajouts à la main (facultatifs) : relus puis normalisés par normalizeLever.
+    network: z.string().max(40).optional(), frequency: z.string().max(20).optional(), due: z.string().max(10).optional(), kpi: z.string().max(80).optional(), last_done: z.string().max(10).optional(),
+  })).min(1).max(40),
+});
 
 export const kpiStage = z.object({
   intro: text(400),

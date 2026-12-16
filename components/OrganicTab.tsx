@@ -5,6 +5,8 @@ import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { addLever, moveLever, removeLever, saveOrganic, updateLever, type Lever } from "@/lib/strategyEdit";
 import PageHeader from "./PageHeader";
+import { CHANNELS } from "@/lib/ai/schemas";
+import { FREQ_LABEL, FREQUENCIES, KPI_CHOICES, type Frequency } from "@/lib/organicLever";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 /** Stratégie organique : des leviers sans budget publicitaire, modifiables à la main, chacun avec une action à cocher une fois faite. */
@@ -13,6 +15,8 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
   const [done, setDone] = useState<number[]>(initialDone);
   const [save, setSave] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
+  // Leviers dont l'indicateur visé est en saisie libre (« Autre ») : la liste reste sur « Autre » pendant la frappe.
+  const [otherKpi, setOtherKpi] = useState<number[]>([]);
   // État courant (jamais périmé) et dernière version enregistrée ; les écritures passent l'une après l'autre.
   const current = useRef({ levers: initial, done: initialDone });
   const saved = useRef<Lever[]>(initial);
@@ -40,8 +44,8 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
     if (r.refused) return setError(r.refused);
     persist(r.levers, r.done);
   };
-  const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; const { levers: l, done: d } = current.current; const r = removeLever(l, d, i); persist(r.levers, r.done); };
-  const move = (i: number, dir: -1 | 1) => { const { levers: l, done: d } = current.current; const r = moveLever(l, d, i, dir); persist(r.levers, r.done); };
+  const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; setOtherKpi([]); const { levers: l, done: d } = current.current; const r = removeLever(l, d, i); persist(r.levers, r.done); };
+  const move = (i: number, dir: -1 | 1) => { setOtherKpi([]); const { levers: l, done: d } = current.current; const r = moveLever(l, d, i, dir); persist(r.levers, r.done); };
   const edit = (i: number, patch: Partial<Lever>) => {
     const { levers: l, done: d } = current.current;
     const field = Object.keys(patch)[0] as keyof Lever;
@@ -84,6 +88,38 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
                       <input aria-label={`Titre du levier ${i + 1}`} className="input !py-1.5 text-[17px] font-semibold" maxLength={60} value={l.title} onChange={(e) => local(i, { title: e.target.value })} onBlur={(e) => edit(i, { title: e.target.value })} />
                       <textarea aria-label={`Pourquoi, levier ${i + 1}`} rows={2} className="input text-[15px]" maxLength={260} placeholder="Pourquoi ce levier ?" value={l.why} onChange={(e) => local(i, { why: e.target.value })} onBlur={(e) => edit(i, { why: e.target.value })} />
                       <textarea aria-label={`Action, levier ${i + 1}`} rows={2} className="input text-[15px] font-medium" maxLength={200} value={l.action} onChange={(e) => local(i, { action: e.target.value })} onBlur={(e) => edit(i, { action: e.target.value })} />
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <label className="text-[13px] text-ink-secondary">Réseau
+                          <select className="input mt-1 !py-1.5 text-[14px]" value={l.network ?? ""} onChange={(e) => edit(i, { network: e.target.value })}>
+                            <option value="">Tous les réseaux</option>
+                            {[...CHANNELS, ...(l.network && !(CHANNELS as readonly string[]).includes(l.network) ? [l.network] : [])].map((c) => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </label>
+                        <label className="text-[13px] text-ink-secondary">Fréquence
+                          <select className="input mt-1 !py-1.5 text-[14px]" value={l.frequency ?? "once"} onChange={(e) => edit(i, { frequency: e.target.value as Frequency, ...(e.target.value === "once" ? {} : { due: "" }) })}>
+                            {FREQUENCIES.map((f) => <option key={f} value={f}>{FREQ_LABEL[f]}</option>)}
+                          </select>
+                        </label>
+                        {(l.frequency ?? "once") === "once" && (
+                          <label className="text-[13px] text-ink-secondary">Échéance
+                            <input type="date" className="input mt-1 !py-1.5 text-[14px]" value={l.due ?? ""} onChange={(e) => edit(i, { due: e.target.value })} />
+                          </label>
+                        )}
+                        <label className="text-[13px] text-ink-secondary">Indicateur visé
+                          <select className="input mt-1 !py-1.5 text-[14px]" value={otherKpi.includes(i) || (l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi)) ? "__autre" : (l.kpi ?? "")} onChange={(e) => {
+                            if (e.target.value === "__autre") return setOtherKpi((o) => [...o, i]);
+                            setOtherKpi((o) => o.filter((x) => x !== i));
+                            edit(i, { kpi: e.target.value });
+                          }}>
+                            <option value="">Aucun</option>
+                            {KPI_CHOICES.map((k) => <option key={k} value={k}>{k}</option>)}
+                            <option value="__autre">Autre (à écrire)</option>
+                          </select>
+                          {(otherKpi.includes(i) || (l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi))) && (
+                            <input aria-label={`Indicateur visé, levier ${i + 1}`} className="input mt-1 !py-1.5 text-[14px]" maxLength={80} placeholder="Ex. : Contacts WhatsApp" value={l.kpi ?? ""} onFocus={() => setOtherKpi((o) => (o.includes(i) ? o : [...o, i]))} onChange={(e) => local(i, { kpi: e.target.value })} onBlur={(e) => edit(i, { kpi: e.target.value.trim() })} />
+                          )}
+                        </label>
+                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <button type="button" aria-pressed={ok} onClick={() => toggle(i)} className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[14px] font-medium transition ${ok ? "border-success/40 bg-success/10" : "border-black/15 bg-white hover:border-accent/40"}`}>
                           <span className={`flex h-4 w-4 items-center justify-center rounded border ${ok ? "border-success bg-success text-white" : "border-black/25 bg-white"}`}>{ok && <Check size={11} strokeWidth={3.5} />}</span>
