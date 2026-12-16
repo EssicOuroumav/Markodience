@@ -1,3 +1,5 @@
+import { PLANS } from "@/lib/plans";
+import { footerBrand } from "@/lib/whiteLabel";
 import EditorialTab, { type Entry, type Line } from "@/components/EditorialTab";
 import { getDashboardContext } from "@/lib/brand";
 import { lockedView } from "@/lib/gate";
@@ -5,7 +7,7 @@ import { networkRead } from "@/lib/plan/schemas";
 import type { LineRow } from "@/components/editorial/LineView";
 
 export default async function EditorialPage() {
-  const { supabase, active, plan } = await getDashboardContext();
+  const { supabase, user, active, plan } = await getDashboardContext();
   const locked = lockedView(plan, "editorial");
   if (locked) return locked;
   const [{ data: lines }, { count: pillarCount }] = await Promise.all([
@@ -35,6 +37,7 @@ export default async function EditorialPage() {
       initialEntries={(entries as Entry[]) ?? []}
       profiles={profiles}
       initialRows={(postRows as LineRow[]) ?? []}
+      exportOpts={{ color: active.primary_color, logo: active.logo_url, watermark: PLANS[plan].exportWatermark, footer: footerBrand(plan, user.user_metadata) }}
       pillarRoles={Object.fromEntries((pillarRows ?? []).map((p) => [p.name ?? "", p.role ?? ""]))}
     />
   );

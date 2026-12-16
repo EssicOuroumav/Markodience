@@ -41,11 +41,11 @@ describe("PDF des piliers et de la ligne éditoriale", () => {
     const ig = t.indexOf("Instagram");
     expect(fb).toBeGreaterThan(0);
     expect(ig).toBeGreaterThan(fb);
-    expect(t).toMatch(/S1 \| 28\/12\/2026 – 03\/01\/2027 \| Lancement \| Annonce \| Image \| 3 par semaine \| 18 h/);
-    expect(t).toMatch(/S2 \| 04\/01\/2027 – 10\/01\/2027 \| Portfolio/);
+    expect(t).toMatch(/S1 \| 28\/12\/2026 au 03\/01\/2027 \| Lancement \| Annonce \| Image \| 3 par semaine \| 18 h/);
+    expect(t).toMatch(/S2 \| 04\/01\/2027 au 10\/01\/2027 \| Portfolio/);
     expect(t.indexOf("Lancement")).toBeLessThan(t.indexOf("Portfolio"));
-    expect(t).toMatch(/S3 \| 11\/01\/2027 – 17\/01\/2027 \| À définir/);
-    expect(t).toMatch(/S1 \| 04\/01\/2027 – 10\/01\/2027 \| Coulisses/);
+    expect(t).toMatch(/S3 \| 11\/01\/2027 au 17\/01\/2027 \| À définir/);
+    expect(t).toMatch(/S1 \| 04\/01\/2027 au 10\/01\/2027 \| Coulisses/);
   });
 
   it("filigrane au palier gratuit, nom d'agence au palier Agence", () => {
