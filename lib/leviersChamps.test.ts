@@ -35,5 +35,11 @@ describe("réseau, fréquence, échéance et indicateur visé", () => {
     const src = readFileSync(join(process.cwd(), "components/OrganicTab.tsx"), "utf8");
     for (const s of ["Tous les réseaux", "Fréquence", "Échéance", "Indicateur visé", "Autre (à écrire)"]) expect(src).toContain(s);
     expect(src).toMatch(/type="date"/);
+    expect(src).toMatch(/\[\.\.\.CHANNELS/);
+    expect(src).toContain('<option value="">Aucun</option>');
+    expect(src).toMatch(/\(l\.frequency \?\? "once"\) === "once" && \(/);
+    // « Autre » n'enregistre rien tant que l'indicateur n'est pas écrit, et la saisie ne fait pas disparaître le champ.
+    expect(src).not.toContain('"À préciser" : e.target.value');
+    expect(src).toMatch(/if \(e\.target\.value === "__autre"\) return setOtherKpi/);
   });
 });

@@ -15,6 +15,8 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
   const [done, setDone] = useState<number[]>(initialDone);
   const [save, setSave] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
+  // Leviers dont l'indicateur visé est en saisie libre (« Autre ») : la liste reste sur « Autre » pendant la frappe.
+  const [otherKpi, setOtherKpi] = useState<number[]>([]);
   // État courant (jamais périmé) et dernière version enregistrée ; les écritures passent l'une après l'autre.
   const current = useRef({ levers: initial, done: initialDone });
   const saved = useRef<Lever[]>(initial);
@@ -42,8 +44,8 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
     if (r.refused) return setError(r.refused);
     persist(r.levers, r.done);
   };
-  const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; const { levers: l, done: d } = current.current; const r = removeLever(l, d, i); persist(r.levers, r.done); };
-  const move = (i: number, dir: -1 | 1) => { const { levers: l, done: d } = current.current; const r = moveLever(l, d, i, dir); persist(r.levers, r.done); };
+  const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; setOtherKpi([]); const { levers: l, done: d } = current.current; const r = removeLever(l, d, i); persist(r.levers, r.done); };
+  const move = (i: number, dir: -1 | 1) => { setOtherKpi([]); const { levers: l, done: d } = current.current; const r = moveLever(l, d, i, dir); persist(r.levers, r.done); };
   const edit = (i: number, patch: Partial<Lever>) => {
     const { levers: l, done: d } = current.current;
     const field = Object.keys(patch)[0] as keyof Lever;
@@ -104,13 +106,17 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
                           </label>
                         )}
                         <label className="text-[13px] text-ink-secondary">Indicateur visé
-                          <select className="input mt-1 !py-1.5 text-[14px]" value={!l.kpi || (KPI_CHOICES as readonly string[]).includes(l.kpi) ? (l.kpi ?? "") : "__autre"} onChange={(e) => edit(i, { kpi: e.target.value === "__autre" ? "À préciser" : e.target.value })}>
+                          <select className="input mt-1 !py-1.5 text-[14px]" value={otherKpi.includes(i) || (l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi)) ? "__autre" : (l.kpi ?? "")} onChange={(e) => {
+                            if (e.target.value === "__autre") return setOtherKpi((o) => [...o, i]);
+                            setOtherKpi((o) => o.filter((x) => x !== i));
+                            edit(i, { kpi: e.target.value });
+                          }}>
                             <option value="">Aucun</option>
                             {KPI_CHOICES.map((k) => <option key={k} value={k}>{k}</option>)}
                             <option value="__autre">Autre (à écrire)</option>
                           </select>
-                          {l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi) && (
-                            <input aria-label={`Indicateur visé, levier ${i + 1}`} className="input mt-1 !py-1.5 text-[14px]" maxLength={80} placeholder="Ex. : Contacts WhatsApp" value={l.kpi === "À préciser" ? "" : l.kpi} onChange={(e) => local(i, { kpi: e.target.value || "À préciser" })} onBlur={(e) => edit(i, { kpi: e.target.value.trim() || "À préciser" })} />
+                          {(otherKpi.includes(i) || (l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi))) && (
+                            <input aria-label={`Indicateur visé, levier ${i + 1}`} className="input mt-1 !py-1.5 text-[14px]" maxLength={80} placeholder="Ex. : Contacts WhatsApp" value={l.kpi ?? ""} onFocus={() => setOtherKpi((o) => (o.includes(i) ? o : [...o, i]))} onChange={(e) => local(i, { kpi: e.target.value })} onBlur={(e) => edit(i, { kpi: e.target.value.trim() })} />
                           )}
                         </label>
                       </div>
