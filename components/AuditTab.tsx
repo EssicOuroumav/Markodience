@@ -46,6 +46,7 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
     setListError(null);
     const r = await deleteAudit(supabase, brandId, a.id);
     if (!r.ok) return setListError(r.error);
+    if (r.warning) setListError(r.warning);
     const next = afterDelete(audits, current, a.id);
     setAudits(next.audits);
     setCurrent(next.current);
