@@ -22,6 +22,35 @@ export const AUDIT_CRITERIA = [
     scale: { 0: "Aucun avis, témoignage ni résultat montré.", 3: "Quelques avis ou témoignages, anciens ou difficiles à trouver.", 5: "Avis, témoignages ou résultats récents, mis en avant régulièrement." } },
 ] as const;
 
+type Criterion = { id: string; label: string; hint: string; scale: { 0: string; 3: string; 5: string } };
+
+/** Critères propres au site web et à WhatsApp : ils remplacent ceux qui n'ont pas de sens sur ces supports. */
+const VARIANTS: Record<string, Record<string, Criterion>> = {
+  "Site web": {
+    regularite: { id: "mobile", label: "Lisible sur téléphone", hint: "Le site s'ouvre vite et se lit bien sur un téléphone.",
+      scale: { 0: "Le site est illisible ou met très longtemps à s'ouvrir sur un téléphone.", 3: "Lisible sur téléphone, mais lent ou avec des éléments qui débordent.", 5: "S'ouvre en quelques secondes et se lit sans zoomer sur un téléphone." } },
+    reponses: { id: "contact_site", label: "Contact visible", hint: "Téléphone, WhatsApp ou formulaire visibles sur chaque page.",
+      scale: { 0: "Aucun moyen de contact sur le site, ou un formulaire qui ne marche pas.", 3: "Un contact existe mais il faut le chercher (une seule page, tout en bas).", 5: "Téléphone, WhatsApp ou formulaire visibles sur chaque page, et ils fonctionnent." } },
+  },
+  WhatsApp: {
+    regularite: { id: "catalogue", label: "Catalogue", hint: "Produits ou services présentés dans le catalogue WhatsApp Business, avec prix.",
+      scale: { 0: "Pas de catalogue, ou un catalogue vide.", 3: "Quelques produits ou services, sans prix ou avec des photos médiocres.", 5: "Catalogue complet, à jour, avec photos nettes et prix." } },
+    cta: { id: "accueil", label: "Message d'accueil et réponses rapides", hint: "Message d'accueil, message d'absence et réponses rapides configurés.",
+      scale: { 0: "Ni message d'accueil, ni message d'absence, ni réponse rapide.", 3: "Un message d'accueil existe, mais pas d'absence ni de réponses rapides.", 5: "Accueil, absence et réponses rapides configurés et à jour." } },
+    visuel: { id: "statuts", label: "Statuts", hint: "Des statuts réguliers et soignés, aux couleurs de la marque.",
+      scale: { 0: "Aucun statut publié depuis plus d'un mois.", 3: "Quelques statuts, irréguliers ou peu soignés.", 5: "Des statuts plusieurs fois par semaine, soignés, aux couleurs de la marque." } },
+  },
+};
+
+/** Les 8 critères de la grille pour un réseau : la grille commune, avec les critères propres au site web et à WhatsApp. */
+export function criteriaFor(network: string | null | undefined): Criterion[] {
+  const v = (network && VARIANTS[network]) || {};
+  return AUDIT_CRITERIA.map((c) => v[c.id] ?? c);
+}
+
+/** Tous les critères connus (communs et propres), pour afficher un ancien audit quel que soit son réseau. */
+export const ALL_CRITERIA: Criterion[] = [...AUDIT_CRITERIA, ...Object.values(VARIANTS).flatMap((v) => Object.values(v))];
+
 /** Texte au survol d'une note : le repère exact pour 0, 3 et 5, sinon les repères qui l'entourent. */
 export function noteHint(c: { scale: { 0: string; 3: string; 5: string } }, n: number): string {
   if (n === 0 || n === 3 || n === 5) return `${n} : ${c.scale[n]}`;
@@ -32,24 +61,25 @@ export type GridNotes = Record<string, number>;
 
 export function gridReport(network: string, notes: GridNotes): { ok: true; report: AuditOutput & { source: "grille"; notes: GridNotes } } | { ok: false; error: string } {
   if (!(AUDIT_NETWORKS as readonly string[]).includes(network)) return { ok: false, error: "Choisissez le réseau audité dans la liste." };
-  const missing = AUDIT_CRITERIA.filter((c) => typeof notes[c.id] !== "number" || Number.isNaN(notes[c.id]));
+  const crit = criteriaFor(network);
+  const missing = crit.filter((c) => typeof notes[c.id] !== "number" || Number.isNaN(notes[c.id]));
   if (missing.length) return { ok: false, error: `Notez tous les critères : ${missing.map((c) => c.label).join(", ")}.` };
-  const bad = AUDIT_CRITERIA.filter((c) => !Number.isInteger(notes[c.id]) || notes[c.id] < 0 || notes[c.id] > 5);
+  const bad = crit.filter((c) => !Number.isInteger(notes[c.id]) || notes[c.id] < 0 || notes[c.id] > 5);
   if (bad.length) return { ok: false, error: `Chaque note va de 0 à 5, sans virgule : ${bad.map((c) => c.label).join(", ")}.` };
 
-  const total = AUDIT_CRITERIA.reduce((n, c) => n + notes[c.id], 0);
-  const score = Math.round((total / (AUDIT_CRITERIA.length * 5)) * 100);
-  const sorted = [...AUDIT_CRITERIA].sort((a, b) => notes[a.id] - notes[b.id] || AUDIT_CRITERIA.indexOf(a) - AUDIT_CRITERIA.indexOf(b));
+  const total = crit.reduce((n, c) => n + notes[c.id], 0);
+  const score = Math.round((total / (crit.length * 5)) * 100);
+  const sorted = [...crit].sort((a, b) => notes[a.id] - notes[b.id] || crit.indexOf(a) - crit.indexOf(b));
   const weak = sorted.filter((c) => notes[c.id] <= 3);
-  const strong = AUDIT_CRITERIA.filter((c) => notes[c.id] >= 4);
+  const strong = crit.filter((c) => notes[c.id] >= 4);
   return {
     ok: true,
     report: {
       source: "grille",
-      notes: Object.fromEntries(AUDIT_CRITERIA.map((c) => [c.id, notes[c.id]])),
+      notes: Object.fromEntries(crit.map((c) => [c.id, notes[c.id]])),
       network,
       score,
-      summary: `Grille remplie à la main pour ${network} : ${score} sur 100 (${total} points sur ${AUDIT_CRITERIA.length * 5}).`,
+      summary: `Grille remplie à la main pour ${network} : ${score} sur 100 (${total} points sur ${crit.length * 5}).`,
       strengths: strong.map((c) => ({ title: c.label, description: `Noté ${notes[c.id]} sur 5.` })),
       improvements: weak.map((c) => ({
         title: c.label,

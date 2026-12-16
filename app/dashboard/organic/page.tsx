@@ -13,7 +13,8 @@ export default async function OrganicPage() {
     loadKpiNames(supabase, active.id),
   ]);
   const parsed = organicRead.safeParse(data?.organic);
-  const levers = parsed.success ? parsed.data.levers.map(normalizeLever) : [];
   const done = Array.isArray(data?.organic_done) ? (data?.organic_done as number[]).filter((n) => Number.isInteger(n)) : [];
+  // Un levier déjà coché garde sa forme ponctuelle : sa coche n'est pas perdue.
+  const levers = parsed.success ? parsed.data.levers.map((l, i) => normalizeLever(l, done.includes(i))) : [];
   return <OrganicTab key={active.id} brandId={active.id} levers={levers} initialDone={done} kpiNames={kpiNames} />;
 }

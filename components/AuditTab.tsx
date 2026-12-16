@@ -1,12 +1,15 @@
 "use client";
 
-import { UploadCloud, X } from "lucide-react";
+import { Trash2, UploadCloud, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
-import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
+import { criteriaFor, noteHint, saveGridAudit } from "@/lib/auditGrid";
+import { applyBaselines, baselineNotice, parseBaselines, type BaselineInputs } from "@/lib/auditBaselines";
+import { BASE_METRICS } from "@/lib/kpiUnify";
+import { actionTitle, addImprovementAction, afterDelete, deleteAudit } from "@/lib/auditActions";
 import AuditScale from "./AuditScale";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
@@ -23,7 +26,9 @@ const scoreOf = (d: unknown) => (typeof (d as { score?: unknown })?.score === "n
 const summaryOf = (d: unknown) => (typeof (d as { summary?: unknown })?.summary === "string" ? (d as { summary: string }).summary : "");
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-export default function AuditTab({ brandId, initial }: { brandId: string; initial: AuditRow[] }) {
+type PdfProps = { brandName?: string; brandColor?: string | null; logoUrl?: string | null; watermark?: boolean; footer?: string };
+
+export default function AuditTab({ brandId, initial, actionTitles = [], brandName = "", brandColor, logoUrl, watermark = false, footer }: { brandId: string; initial: AuditRow[]; actionTitles?: string[] } & PdfProps) {
   const supabase = createClient();
   const ai = useAiAvailable();
   const [audits, setAudits] = useState<AuditRow[]>(initial);
@@ -38,9 +43,59 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
   const [gridError, setGridError] = useState<string | null>(null);
   const [gridSaving, setGridSaving] = useState(false);
 
+  const [listError, setListError] = useState<string | null>(null);
+  const [baseInputs, setBaseInputs] = useState<BaselineInputs>({});
+  const [baseNotice, setBaseNotice] = useState<string | null>(null);
+  const [added, setAdded] = useState<string[]>(actionTitles);
+  const [actionError, setActionError] = useState<{ auditId: string; text: string } | null>(null);
+  const [pending, setPending] = useState<string[]>([]);
+
+  const [pdfError, setPdfError] = useState<{ auditId: string; text: string } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  async function exportPdf(a: AuditRow) {
+    if (pdfBusy) return;
+    setPdfError(null);
+    setPdfBusy(true);
+    try {
+      const [{ buildAuditPdf, auditFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/auditPdf"), import("@/lib/pdfLogo")]);
+      const logo = await loadLogoForPdf(logoUrl);
+      buildAuditPdf({ brandName, createdAt: a.created_at, data: a.report_data, watermark, color: brandColor, footer, logo }).save(auditFileName(brandName, networkOf(a.report_data), a.created_at));
+    } catch {
+      setPdfError({ auditId: a.id, text: "Le PDF n'a pas pu être préparé. Réessayez." });
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  async function addAction(title: string) {
+    if (!current || pending.includes(title)) return;
+    const auditRow = current;
+    setActionError(null);
+    setPending((p) => [...p, title]);
+    const net = networkOf(auditRow.report_data);
+    const r = await addImprovementAction(supabase, brandId, net, title);
+    setPending((p) => p.filter((t) => t !== title));
+    if (!r.ok) return setActionError({ auditId: auditRow.id, text: r.error });
+    setAdded((a) => [...a, actionTitle(net, title)]);
+  }
+
+  async function removeAudit(a: AuditRow) {
+    if (!window.confirm("Supprimer cet audit ? Son score, son résultat et les fichiers envoyés seront effacés définitivement.")) return;
+    setListError(null);
+    const r = await deleteAudit(supabase, brandId, a.id);
+    if (!r.ok) return setListError(r.error);
+    if (r.warning) setListError(r.warning);
+    const next = afterDelete(audits, current, a.id);
+    setAudits(next.audits);
+    setCurrent(next.current);
+  }
+
   async function saveGrid() {
     setGridError(null);
     if (!network) return setGridError("Choisissez d'abord le réseau audité, en haut de la page.");
+    const base = parseBaselines(baseInputs);
+    if (!base.ok) return setGridError(base.error);
     setGridSaving(true);
     let r: Awaited<ReturnType<typeof saveGridAudit>>;
     try {
@@ -51,6 +106,8 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
       setGridSaving(false);
     }
     if (!r.ok) return setGridError(r.error);
+    setBaseNotice(baselineNotice(await applyBaselines(supabase, brandId, base.values)));
+    setBaseInputs({});
     setAudits((a) => [r.row, ...a]);
     setCurrent(r.row);
     setGrid({});
@@ -94,6 +151,8 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
     setCurrent(null);
     if (picked.length === 0) return;
     if (!network) return setError("Choisissez d'abord le réseau à auditer.");
+    const base = parseBaselines(baseInputs);
+    if (!base.ok) return setError(base.error);
     setLoading(true);
 
     if (!uploaded.current) {
@@ -117,6 +176,8 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
 
     const { report } = res.data as { id: string; report: unknown };
     const row: AuditRow = { id: auditId.current, created_at: new Date().toISOString(), report_data: report };
+    setBaseNotice(baselineNotice(await applyBaselines(supabase, brandId, base.values)));
+    setBaseInputs({});
     setAudits((a) => [row, ...a]);
     setCurrent(row);
     setPicked([]);
@@ -135,6 +196,18 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
         <div role="radiogroup" aria-label="Réseau à auditer" className="flex flex-wrap gap-2.5">
           {AUDIT_NETWORKS.map((n) => (
             <button key={n} type="button" role="radio" aria-checked={network === n} onClick={() => setNetwork(n)} className={`rounded-pill border px-4 py-2 text-[15px] font-medium transition ${network === n ? "border-accent bg-accent text-white shadow-glow" : "border-black/10 bg-white hover:border-accent/50"}`}>{n}</button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-6">
+        <legend className="label">Chiffres du mois dernier (facultatif)</legend>
+        <p className="caption mb-3">Ils deviennent le point de départ de vos indicateurs dans Performance, s&apos;il n&apos;est pas encore rempli.</p>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {BASE_METRICS.map((m) => (
+            <label key={m.metric} className="text-[13px] text-ink-secondary">{m.name}
+              <input className="input mt-1 !py-1.5" inputMode="decimal" placeholder="—" value={baseInputs[m.metric] ?? ""} onChange={(e) => setBaseInputs((b) => ({ ...b, [m.metric]: e.target.value }))} />
+            </label>
           ))}
         </div>
       </fieldset>
@@ -186,7 +259,7 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
         <summary className="cursor-pointer text-[17px] font-semibold">Grille à la main (sans IA)</summary>
         <p className="mt-2 max-w-3xl text-[15px] text-ink-secondary">Notez chaque critère de 0 (absent) à 5 (excellent) pour le réseau choisi en haut, en vous aidant des repères sous chaque critère. Le score sur 100 et les priorités d&apos;amélioration sont calculés tout de suite.</p>
         <ul className="mt-4 divide-y hairline">
-          {AUDIT_CRITERIA.map((c) => (
+          {criteriaFor(network).map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
               <span className="min-w-[220px] flex-1"><span className="block text-[15px] font-medium">{c.label}</span><span className="caption">{c.hint}</span>
                 <AuditScale scale={c.scale} />
@@ -205,29 +278,37 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
 
       {current && (
         <div className="mt-10">
-          <h2 className="section-title mb-5">Résultat de l&apos;audit</h2>
-          <AuditReport data={current.report_data} />
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="section-title">Résultat de l&apos;audit</h2>
+            <button type="button" className="btn-secondary" disabled={pdfBusy} onClick={() => exportPdf(current)}>{pdfBusy ? "Préparation…" : "Exporter en PDF"}</button>
+          </div>
+          {pdfError?.auditId === current.id && <p role="alert" className="mb-4 text-[15px] text-danger">{pdfError.text}</p>}
+          {actionError?.auditId === current.id && <p role="alert" className="mb-4 text-[15px] text-danger">{actionError.text}</p>}
+          <AuditReport data={current.report_data} addedActions={added} pendingActions={pending} onAddAction={addAction} />
         </div>
       )}
 
       <AuditTrend rows={audits} />
 
       <div className="mt-14">
+        {baseNotice && <p role="status" className="mb-4 text-[15px] text-ink-secondary">{baseNotice}</p>}
         <h2 className="section-title">Historique des audits</h2>
+        {listError && <p role="alert" className="mt-3 text-[15px] text-danger">{listError}</p>}
         {audits.length === 0 ? (
           <div className="mt-4"><EmptyState illustration="audit" title="Aucun audit pour l’instant" text="Déposez vos captures ou PDF ci-dessus et lancez votre premier audit : le score apparaîtra ici." /></div>
         ) : (
           <ul className="mt-4 space-y-3">
             {audits.map((a) => (
-              <li key={a.id}>
+              <li key={a.id} className="flex items-center gap-2">
                 <button type="button" onClick={() => { setCurrent(a); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                  className="card flex w-full items-center gap-4 text-left" aria-label={`Voir l'audit du ${dateFr(a.created_at)}`}>
+                  className="card flex min-w-0 flex-1 items-center gap-4 text-left" aria-label={`Voir l'audit du ${dateFr(a.created_at)}`}>
                   <span className="text-[28px] font-semibold tracking-heading">{scoreOf(a.report_data) ?? "–"}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2 text-[15px] font-medium">{dateFr(a.created_at)}{networkOf(a.report_data) && <span className="chip">{networkOf(a.report_data)}</span>}</span>
                     <span className="block truncate text-[14px] text-ink-secondary">{summaryOf(a.report_data)}</span>
                   </span>
                 </button>
+                <button type="button" aria-label={`Supprimer l'audit du ${dateFr(a.created_at)}`} onClick={() => removeAudit(a)} className="rounded-full p-2 text-ink-secondary hover:bg-black/5 hover:text-danger"><Trash2 size={17} /></button>
               </li>
             ))}
           </ul>

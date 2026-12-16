@@ -63,7 +63,7 @@ export const planImportSchema = z.object({
     .optional(),
   piliers: z.array(pilier).min(1, { error: "au moins un pilier est nécessaire" }).max(12),
   reseaux: z.array(reseau).max(10).default([]),
-  leviers_organiques: z.array(z.object({ nom: txt(80), action: txt(400), frequence: opt(80) })).max(40).optional(),
+  leviers_organiques: z.array(z.object({ nom: txt(80), action: txt(400), frequence: opt(80), reseau: opt(40), indicateur: opt(80), pourquoi: opt(260) })).max(40).optional(),
   indicateurs: z.array(z.object({ nom: txt(80), unite: opt(20), objectif: z.number().optional() })).max(40).optional(),
 });
 export type PlanImport = z.infer<typeof planImportSchema>;
@@ -81,7 +81,7 @@ export type ImportRows = {
     entries: { week_number: number; position: number; theme: string; content_type: string; format: string; frequency: string; suggested_time: string; status: string; validation_status: string; phase: string; campaign: string | null }[];
     posts: { week_number: number; channel: string; scheduled_date: string; idea: string; hook: string; caption: string; pillar: string; format: string }[];
   }[];
-  organic: { name: string; action: string; frequency: string }[];
+  organic: { name: string; action: string; frequency: string; network: string; kpi: string; why: string }[];
   kpis: { name: string; unit: string; target: number | null }[];
   counts: { pillars: number; networks: number; weeks: number; posts: number };
 };
@@ -203,7 +203,7 @@ export function validatePlanImport(input: string | unknown): { ok: true; rows: I
       brand: m ? { name: m.nom ?? null, sector: m.secteur ?? null, mission: m.mission ?? null, slogan: m.slogan ?? null, tone: { do_list: m.ton?.faire ?? [], dont_list: m.ton?.eviter ?? [] } } : null,
       pillars: plan.piliers.map((p) => ({ name: p.nom, description: p.description ?? "", examples: p.exemples ?? [], pct: p.part, role: p.role ?? null })),
       lines,
-      organic: (plan.leviers_organiques ?? []).map((l) => ({ name: l.nom, action: l.action, frequency: l.frequence ?? "" })),
+      organic: (plan.leviers_organiques ?? []).map((l) => ({ name: l.nom, action: l.action, frequency: l.frequence ?? "", network: l.reseau ?? "", kpi: l.indicateur ?? "", why: l.pourquoi ?? "" })),
       kpis: (plan.indicateurs ?? []).map((k) => ({ name: k.nom, unit: k.unite ?? "", target: k.objectif ?? null })),
       counts: { pillars: plan.piliers.length, networks: plan.reseaux.length, weeks: lines.reduce((n, l) => n + l.entries.length, 0), posts: lines.reduce((n, l) => n + l.posts.length, 0) },
     },
