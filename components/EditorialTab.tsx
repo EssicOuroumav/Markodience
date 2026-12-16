@@ -6,6 +6,8 @@ import { callGenerate } from "@/lib/api";
 import { addDays } from "@/lib/posts";
 import { periodRange, type EntryStatus, type PeriodMonths } from "@/lib/editorial";
 import { createWeek } from "@/lib/manualEntry";
+import { extendLine, extendLines, weeksForMonths } from "@/lib/lineExtend";
+import ExtendLineForm from "@/components/editorial/ExtendLineForm";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
@@ -64,6 +66,9 @@ export default function EditorialTab({
   const supabase = createClient();
   const [lines, setLines] = useState<Line[]>(initialLines);
   const [entries, setEntries] = useState<Entry[]>(initialEntries);
+  const [extendMonths, setExtendMonths] = useState(4);
+  const [extendScope, setExtendScope] = useState<"one" | "all">("one");
+  const [extending, setExtending] = useState(false);
   const [rows, setRows] = useState<LineRow[]>(initialRows);
   const [activeId, setActiveId] = useState<string | null>(initialLines[0]?.id ?? null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -174,6 +179,32 @@ export default function EditorialTab({
     setWeekDate("");
     setWeekTheme("");
     setSave("saved");
+  }
+
+  async function extend() {
+    if (!active) return;
+    const targets = extendScope === "all" ? lines : [active];
+    const label = extendScope === "all" ? "Tous les réseaux" : active.channel;
+    if (!window.confirm(`Prolonger « ${label} » de ${extendMonths} mois : ${weeksForMonths(extendMonths)} semaines vides ajoutées à la suite. Rien d'existant n'est effacé.`)) return;
+    setError(null);
+    setNotice(null);
+    setExtending(true);
+    setSave("saving");
+    let r: Awaited<ReturnType<typeof extendLines>>;
+    if (extendScope === "all") r = await extendLines(supabase, targets, entries, extendMonths, ENTRY_COLUMNS);
+    else {
+      const one = await extendLine(supabase, active, lineEntries, extendMonths, ENTRY_COLUMNS);
+      r = one.ok
+        ? { added: one.entries as Entry[], ends: one.periodEnd ? { [active.id]: one.periodEnd } : {}, done: [active.channel ?? ""], failed: [], warnings: one.warning ? [one.warning] : [] }
+        : { added: [], ends: {}, done: [], failed: [`${active.channel} : ${one.error}`], warnings: [] };
+    }
+    setEntries((es) => [...es, ...(r.added as unknown as Entry[])]);
+    setLines((ls) => ls.map((x) => (r.ends[x.id] ? { ...x, period_end: r.ends[x.id] } : x)));
+    const { done, failed, warnings } = r;
+    setExtending(false);
+    setSave(failed.length ? "error" : "saved");
+    if (done.length) setNotice([`Ligne prolongée de ${extendMonths} mois : ${done.join(", ")}. Les nouvelles semaines sont vides, à remplir.`, ...warnings].join(" "));
+    if (failed.length) setError(`Non prolongé : ${failed.join(" ; ")}`);
   }
 
   async function generateLine() {
@@ -301,6 +332,11 @@ export default function EditorialTab({
           </div>
           <button type="submit" className="btn-secondary">Ajouter une semaine</button>
         </form>
+      )}
+
+      {active && !adding && (
+        <ExtendLineForm channel={active.channel ?? ""} networks={lines.length} hasWeeks={lineEntries.length > 0} busy={extending}
+          months={extendMonths} scope={extendScope} onMonths={setExtendMonths} onScope={setExtendScope} onExtend={() => void extend()} />
       )}
 
       {active && lineEntries.length === 0 && !adding && (
