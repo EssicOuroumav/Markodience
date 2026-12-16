@@ -34,7 +34,6 @@ export type FullLever = Required<Omit<Lever, "last_done">> & { last_done?: strin
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
-/** Lit un levier enregistré, importé ou ancien : valeurs inconnues ramenées au défaut. */
 /**
  * Fréquence écrite en toutes lettres (« 3 fois par semaine », « chaque jour », « mensuel ») ; null si le texte n'est pas
  * seulement une fréquence. Sert aux leviers importés, dont la fréquence a été rangée dans « Pourquoi ».
@@ -51,11 +50,15 @@ export function frequencyFromText(text: string): Exclude<Frequency, "once"> | nu
   return "monthly";
 }
 
-export function normalizeLever(raw: unknown): FullLever {
+/**
+ * Lit un levier enregistré, importé ou ancien : valeurs inconnues ramenées au défaut.
+ * keepOnce : levier déjà coché comme action ponctuelle ; on ne le convertit pas, pour ne pas perdre sa coche.
+ */
+export function normalizeLever(raw: unknown, keepOnce = false): FullLever {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const chosen = (FREQUENCIES as readonly string[]).includes(o.frequency as string) ? (o.frequency as Frequency) : null;
   // Levier importé sans fréquence : si « Pourquoi » ne contient qu'une fréquence, on la remet à sa place.
-  const fromWhy = chosen ? null : frequencyFromText(str(o.why, 260));
+  const fromWhy = chosen || keepOnce ? null : frequencyFromText(str(o.why, 260));
   const frequency: Frequency = chosen ?? fromWhy ?? "once";
   const due = str(o.due, 10);
   const last = str(o.last_done, 10);
@@ -130,4 +133,12 @@ export function changeFrequency<T extends Lever>(levers: T[], done: number[], in
   const next: T = { ...l, frequency, due: frequency === "once" ? l.due ?? "" : "" };
   delete next.last_done;
   return { levers: levers.map((x, i) => (i === index ? next : x)), done: done.filter((d) => d !== index) };
+}
+
+/** Levier écrit à l'import : fréquence reconnue à sa place ; non reconnue, son texte est gardé dans « Pourquoi ». */
+export function importedLever(o: { name: string; action: string; frequency: string; network: string; kpi: string; why: string }): FullLever {
+  const freq = frequencyFromText(o.frequency);
+  const extra = !freq && o.frequency.trim() ? `Fréquence : ${o.frequency.trim()}` : "";
+  const why = [o.why.trim(), extra].filter(Boolean).join(" · ").slice(0, 260);
+  return normalizeLever({ title: o.name, why, action: o.action, frequency: freq ?? "once", network: o.network, kpi: o.kpi });
 }
