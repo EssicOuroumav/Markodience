@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import LeverBank from "../components/LeverBank";
+import OrganicTab from "../components/OrganicTab";
 import { addFromBank, LEVER_BANK } from "./organicBank";
 import { FREQUENCIES } from "./organicLever";
 import { MAX_LEVERS } from "./strategyEdit";
@@ -15,6 +16,8 @@ describe("leviers courants, sans IA", () => {
     for (const l of LEVER_BANK) {
       expect(l.title.length).toBeGreaterThan(3);
       expect(l.title.length).toBeLessThanOrEqual(60);
+      expect(l.why.length).toBeLessThanOrEqual(260);
+      expect(l.action.length).toBeLessThanOrEqual(200);
       expect(l.why.length).toBeGreaterThan(10);
       expect(l.action.length).toBeGreaterThan(10);
       expect(FREQUENCIES).toContain(l.frequency);
@@ -46,7 +49,13 @@ describe("leviers courants, sans IA", () => {
 
   it("le bouton est sur l'écran vide et à côté de « Ajouter un levier », sans appel à l'IA", () => {
     const src = readFileSync(join(process.cwd(), "components/OrganicTab.tsx"), "utf8");
-    expect(src.split("Choisir des leviers courants").length - 1).toBeGreaterThanOrEqual(2);
+    const count = (html: string) => html.split("Choisir des leviers courants").length - 1;
+    const empty = renderToStaticMarkup(createElement(OrganicTab, { brandId: "b1", levers: [], initialDone: [] }));
+    expect(empty).toContain("Aucun levier pour l&#x27;instant");
+    expect(count(empty)).toBe(2); // en-tête et écran vide
+    const filled = renderToStaticMarkup(createElement(OrganicTab, { brandId: "b1", levers: [LEVER_BANK[0]], initialDone: [] }));
+    expect(count(filled)).toBe(1);
+    expect(filled.indexOf("Choisir des leviers courants")).toBeLessThan(filled.indexOf("Ajouter un levier"));
     expect(src).not.toMatch(/callGenerate|\/api\/generate/);
     const bank = readFileSync(join(process.cwd(), "components/LeverBank.tsx"), "utf8");
     expect(bank).not.toMatch(/callGenerate|\/api\/generate/);
