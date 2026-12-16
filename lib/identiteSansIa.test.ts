@@ -55,6 +55,12 @@ describe("identité mise en place sans IA, à partir des réponses", () => {
     expect(c.calls[0].row).toMatchObject({ brand_profile_id: "b1", positioning: buildManualIdentity(full).positioning, questionnaire: buildManualIdentity(full).questionnaire });
   });
 
+  it("remplace une fiche précédente entièrement : palette, fondations et charte remises à zéro", async () => {
+    const c = fakeClient();
+    await saveManualIdentity(c, "b1", full);
+    expect(c.calls[0].row).toMatchObject({ visual_palette: null, foundations: null, visual_guide: null });
+  });
+
   it("questionnaire incomplet : rien n'est enregistré, même message que pour l'IA", async () => {
     const c = fakeClient();
     expect(await saveManualIdentity(c, "b1", { ...full, problem: "" })).toBe("Complétez les questions 3 à 6 (au moins un public visé).");
@@ -75,6 +81,7 @@ describe("écran Ma marque : deux boutons", () => {
     expect(manual).not.toContain("!ai");
     expect(src).toMatch(/saveManualIdentity\(supabase, brandId, q\)/);
     expect(src).toMatch(/notifyProgress\(\)/);
+    expect(src).toMatch(/if \(busy\.current\) return;/);
   });
   it("le texte ne dit plus que les réponses servent uniquement à générer", () => {
     expect(src).not.toContain("servent uniquement à générer");

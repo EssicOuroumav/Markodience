@@ -72,6 +72,7 @@ export default function IdentityTab({
 
   // Brouillon : les réponses sont gardées pendant la saisie, avec ou sans IA.
   const typed = useRef(false);
+  const busy = useRef(false);
   const [saver] = useState(() => draftSaver((a) => saveDraft(supabase, brandId, a), setSave));
   useEffect(() => {
     if (!typed.current || identity || loading) return saver.cancel();
@@ -94,11 +95,14 @@ export default function IdentityTab({
   }
 
   async function setupManually() {
+    if (busy.current) return;
+    busy.current = true;
     setFormError(null);
     setError(null);
     saver.cancel();
     setSave("saving");
     const res = await saveManualIdentity(supabase, brandId, q);
+    busy.current = false;
     if (res === "error") { setSave("error"); return setFormError("L'identité n'a pas pu être enregistrée. Vos réponses sont toujours là : réessayez."); }
     if (typeof res === "string") { setSave("idle"); return setFormError(res); }
     setSave("saved");

@@ -106,6 +106,7 @@ export async function saveManualIdentity(client: UpsertClient, brandId: string, 
   const invalid = validateQuestionnaire(q);
   if (invalid) return invalid;
   const identity = buildManualIdentity(q);
-  const { error } = await client.from("brand_identity").upsert({ brand_profile_id: brandId, ...identity }, { onConflict: "brand_profile_id" });
+  // Comme la génération par IA, la fiche remplace l'ancienne entièrement : pas de palette ni de fondations d'une fiche précédente.
+  const { error } = await client.from("brand_identity").upsert({ brand_profile_id: brandId, ...identity, visual_palette: null, foundations: null, visual_guide: null }, { onConflict: "brand_profile_id" });
   return error ? "error" : identity;
 }
