@@ -10,7 +10,7 @@ const PRIORITY: Record<AuditOutput["improvements"][number]["priority"], { label:
 };
 
 /** Rendu 100 % composants React : tout le contenu généré est du texte, jamais du HTML. */
-export default function AuditReport({ data, addedActions = [], onAddAction }: { data: unknown; addedActions?: string[]; onAddAction?: (title: string) => void }) {
+export default function AuditReport({ data, addedActions = [], pendingActions = [], onAddAction }: { data: unknown; addedActions?: string[]; pendingActions?: string[]; onAddAction?: (title: string) => void }) {
   const parsed = auditOutput.safeParse(data);
   if (!parsed.success) {
     return <div role="alert" className="card">Ce rapport est illisible. Relancez un audit.</div>;
@@ -30,7 +30,7 @@ export default function AuditReport({ data, addedActions = [], onAddAction }: { 
         </div>
       </section>
 
-      {r.strengths.length > 0 && <section aria-labelledby="strengths-h">
+      <section aria-labelledby="strengths-h">
         <h2 id="strengths-h" className="section-title flex items-center gap-2.5"><CheckCircle2 size={22} className="text-success" />Points forts</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           {r.strengths.map((s, i) => (
@@ -40,7 +40,7 @@ export default function AuditReport({ data, addedActions = [], onAddAction }: { 
             </article>
           ))}
         </div>
-      </section>}
+      </section>
 
       <section aria-labelledby="improvements-h">
         <h2 id="improvements-h" className="section-title flex items-center gap-2.5"><AlertTriangle size={22} className="text-warning" />Points d&apos;amélioration</h2>
@@ -52,7 +52,7 @@ export default function AuditReport({ data, addedActions = [], onAddAction }: { 
               <p className="mt-1 text-[15px] text-ink-secondary">{s.description}</p>
               {onAddAction && (addedActions.includes(actionTitle(r.network, s.title))
                 ? <p className="mt-3 flex items-center gap-1.5 text-[14px] text-success"><Check size={15} />Ajoutée aux actions</p>
-                : <button type="button" className="btn-secondary mt-3 !py-1.5 text-[14px]" onClick={() => onAddAction(s.title)}><Plus size={15} />Ajouter aux actions</button>)}
+                : <button type="button" className="btn-secondary mt-3 !py-1.5 text-[14px]" disabled={pendingActions.includes(s.title)} onClick={() => onAddAction(s.title)}><Plus size={15} />Ajouter aux actions</button>)}
             </article>
           ))}
         </div>

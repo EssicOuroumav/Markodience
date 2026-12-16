@@ -45,7 +45,7 @@ export async function addImprovementAction(db: ActionDb, brandId: string, networ
     if (readErr) return { ok: false, error: "L'action n'a pas pu être ajoutée. Réessayez." };
     if ((existing ?? []).length) return { ok: true };
     const { data, error } = await db.from("kpi_actions").insert({ brand_profile_id: brandId, definition_id: null, title: t, owner: "", status: "a_faire" }).select("id").single();
-    if (error || !data) return { ok: false, error: error?.code === "42501" ? "Ajouter une action demande un palier payant." : "L'action n'a pas pu être ajoutée. Réessayez." };
+    if (error || !data) return { ok: false, error: error?.code === "42501" ? "Action refusée : il faut un palier payant, et 150 actions au plus par marque." : "L'action n'a pas pu être ajoutée. Réessayez." };
     return { ok: true };
   } catch {
     return { ok: false, error: "L'action n'a pas pu être ajoutée. Réessayez." };

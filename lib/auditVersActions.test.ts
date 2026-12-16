@@ -38,13 +38,15 @@ describe("point d'amélioration vers les actions", () => {
 
   it("palier gratuit ou panne : un message, rien n'est créé", async () => {
     const r = await addImprovementAction(fakeDb({ insertError: true }).db as never, "b1", "Facebook", "Régularité");
-    expect(r).toEqual({ ok: false, error: expect.stringMatching(/palier payant|pas pu/) });
+    expect(r).toEqual({ ok: false, error: expect.stringMatching(/palier payant, et 150 actions au plus/) });
   });
 
   it("chaque point a son bouton ; « Ajoutée aux actions » quand elle existe déjà", () => {
     const html = renderToStaticMarkup(createElement(AuditReport, { data: report, addedActions: ["Facebook : Réponses aux messages"], onAddAction: () => {} }));
     expect(html).toContain("Ajoutée aux actions");
     expect(html.split("Ajouter aux actions").length - 1).toBe(1);
+    const busy = renderToStaticMarkup(createElement(AuditReport, { data: report, addedActions: [], pendingActions: ["Régularité"], onAddAction: () => {} }));
+    expect(busy).toMatch(/<button type="button"[^>]*disabled=""[^>]*>.*?Ajouter aux actions/);
     const page = readFileSync(join(process.cwd(), "app/dashboard/audit/page.tsx"), "utf8");
     expect(page).toMatch(/from\("kpi_actions"\)\.select\("title"\)/);
   });

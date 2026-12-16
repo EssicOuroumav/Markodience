@@ -41,14 +41,18 @@ export default function AuditTab({ brandId, initial, actionTitles = [] }: { bran
 
   const [listError, setListError] = useState<string | null>(null);
   const [added, setAdded] = useState<string[]>(actionTitles);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ auditId: string; text: string } | null>(null);
+  const [pending, setPending] = useState<string[]>([]);
 
   async function addAction(title: string) {
-    if (!current) return;
+    if (!current || pending.includes(title)) return;
+    const auditRow = current;
     setActionError(null);
-    const net = networkOf(current.report_data);
+    setPending((p) => [...p, title]);
+    const net = networkOf(auditRow.report_data);
     const r = await addImprovementAction(supabase, brandId, net, title);
-    if (!r.ok) return setActionError(r.error);
+    setPending((p) => p.filter((t) => t !== title));
+    if (!r.ok) return setActionError({ auditId: auditRow.id, text: r.error });
     setAdded((a) => [...a, actionTitle(net, title)]);
   }
 
@@ -231,8 +235,8 @@ export default function AuditTab({ brandId, initial, actionTitles = [] }: { bran
       {current && (
         <div className="mt-10">
           <h2 className="section-title mb-5">Résultat de l&apos;audit</h2>
-          {actionError && <p role="alert" className="mb-4 text-[15px] text-danger">{actionError}</p>}
-          <AuditReport data={current.report_data} addedActions={added} onAddAction={addAction} />
+          {actionError?.auditId === current.id && <p role="alert" className="mb-4 text-[15px] text-danger">{actionError.text}</p>}
+          <AuditReport data={current.report_data} addedActions={added} pendingActions={pending} onAddAction={addAction} />
         </div>
       )}
 
