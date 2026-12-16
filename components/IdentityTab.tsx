@@ -15,7 +15,7 @@ import PageHeader from "./PageHeader";
 import ExtendIdentity from "./ExtendIdentity";
 import { FOUNDATION_FIELDS, parseFoundations, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
 import { notifyProgress } from "@/lib/progressEvents";
-import { cleanAnswers, draftSaver, initialAnswers, saveDraft, validateQuestionnaire, type Answers } from "@/lib/identityManual";
+import { cleanAnswers, draftSaver, GOAL_LABELS, initialAnswers, saveDraft, saveManualIdentity, validateQuestionnaire, type Answers } from "@/lib/identityManual";
 
 type Segment = { name: string; description: string; need: string; barriers?: string; channels?: string; language?: string; best_time?: string };
 type Color = { color: string; usage: string };
@@ -29,12 +29,6 @@ export type Identity = {
   questionnaire: Questionnaire | null;
 };
 
-const GOAL_LABELS: Record<(typeof GOALS)[number], string> = {
-  notoriete: "Notoriété",
-  conversion: "Conversion",
-  fidelisation: "Fidélisation",
-  recrutement: "Recrutement",
-};
 
 function Group({ n, Icon, title, hint, children }: { n: number; Icon: typeof Building2; title: string; hint: string; children: React.ReactNode }) {
   return (
@@ -78,6 +72,7 @@ export default function IdentityTab({
 
   // Brouillon : les réponses sont gardées pendant la saisie, avec ou sans IA.
   const typed = useRef(false);
+  const busy = useRef(false);
   const [saver] = useState(() => draftSaver((a) => saveDraft(supabase, brandId, a), setSave));
   useEffect(() => {
     if (!typed.current || identity || loading) return saver.cancel();
@@ -97,6 +92,22 @@ export default function IdentityTab({
     setLoading(false);
     if (!res.ok) return setError(res.error);
     setIdentity({ ...(res.data as Omit<Identity, "questionnaire">), questionnaire: payload as Questionnaire });
+  }
+
+  async function setupManually() {
+    if (busy.current) return;
+    busy.current = true;
+    setFormError(null);
+    setError(null);
+    saver.cancel();
+    setSave("saving");
+    const res = await saveManualIdentity(supabase, brandId, q);
+    busy.current = false;
+    if (res === "error") { setSave("error"); return setFormError("L'identité n'a pas pu être enregistrée. Vos réponses sont toujours là : réessayez."); }
+    if (typeof res === "string") { setSave("idle"); return setFormError(res); }
+    setSave("saved");
+    setIdentity({ ...res, visual_palette: null, foundations: null, visual_guide: null, questionnaire: res.questionnaire as Questionnaire });
+    notifyProgress();
   }
 
   async function persist(patch: Partial<Identity>) {
@@ -204,8 +215,11 @@ export default function IdentityTab({
         {error && <GenerateError message={error} onRetry={generate} />}
         <div className="sticky bottom-4 z-10 mt-8">
           <div className="glass-float flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4 shadow-pop">
-            <p className="flex items-center gap-2 text-[14px] text-ink-secondary"><ShieldCheck size={17} className="text-success" />Vos réponses restent privées et servent uniquement à générer votre identité.</p>
-            <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer mon identité de marque</button>
+            <p className="flex items-center gap-2 text-[14px] text-ink-secondary"><ShieldCheck size={17} className="text-success" />Vos réponses restent privées et sont gardées pendant la saisie.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="btn-secondary" onClick={setupManually} disabled={loading}><Check size={18} />Mettre en place mon identité</button>
+              <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer avec l&apos;IA</button>
+            </div>
             {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vos piliers, votre ligne éditoriale et votre calendrier se remplissent à la main, sans elle. " />}
           </div>
         </div>
@@ -294,12 +308,12 @@ export default function IdentityTab({
       </div>
       <div className="mt-8 flex items-center gap-4">
         <button type="button" className="btn-secondary" disabled={loading} onClick={() => {
-          if (window.confirm("Regénérer l'identité remplacera le contenu actuel, y compris vos modifications. Continuer ?")) {
+          if (window.confirm("Revenir au questionnaire : la fiche actuelle, y compris vos modifications, sera remplacée quand vous validerez à nouveau. Continuer ?")) {
             setQ((s) => ({ ...s, ...(identity.questionnaire ?? {}) }));
             setIdentity(null);
           }
         }}>
-          Regénérer l&apos;identité
+          Refaire à partir du questionnaire
         </button>
       </div>
     </section>
