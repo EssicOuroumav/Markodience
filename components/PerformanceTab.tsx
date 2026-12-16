@@ -13,7 +13,7 @@ import EditableText from "./EditableText";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
-export type KpiDefinition = { id: string; name: string; unit: string; direction: KpiDirection; baseline: number | null; target: number | null; period: KpiPeriod; source: string; frequency: string; alert_threshold: number | null; owner: string; corrective_action: string };
+export type KpiDefinition = { id: string; metric?: string | null; name: string; unit: string; direction: KpiDirection; baseline: number | null; target: number | null; period: KpiPeriod; source: string; frequency: string; alert_threshold: number | null; owner: string; corrective_action: string };
 export type KpiValue = { id: string; definition_id: string; month: string; value: number };
 export type KpiAction = { id: string; definition_id: string | null; title: string; owner: string; due_date: string | null; status: ActionStatus; created_at: string };
 
@@ -204,7 +204,7 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-[200px] flex-1"><EditableText label="Nom de l'indicateur" value={d.name} onSave={(v) => v.trim() && patchDef(d.id, { name: v.trim().slice(0, 120) })} className="text-[18px] font-semibold" /></div>
                 <span className={`rounded-pill px-3 py-1 text-[12px] font-semibold ${STATE_CLS[state]}`}>{KPI_STATE_LABEL[state]}</span>
-                <button type="button" aria-label={`Supprimer ${d.name}`} onClick={() => removeDef(d.id)} className="rounded-full p-1.5 text-ink-secondary hover:bg-black/5 hover:text-danger"><Trash2 size={15} /></button>
+                {!d.metric && <button type="button" aria-label={`Supprimer ${d.name}`} onClick={() => removeDef(d.id)} className="rounded-full p-1.5 text-ink-secondary hover:bg-black/5 hover:text-danger"><Trash2 size={15} /></button>}
               </div>
               <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div><p className="caption">Dernière valeur{last ? ` · ${monthLabel(last.month)}` : ""}</p><p className="num text-[22px] font-semibold leading-tight">{formatValue(last?.value ?? null, d.unit)}</p><p className={`caption ${trend.kind === "trend" && trend.delta < 0 ? "text-danger" : ""}`}>{trendText(trend)}{trend.kind === "trend" ? ` · ${monthLabel(trend.month)} comparé au mois précédent` : ""}</p></div>
