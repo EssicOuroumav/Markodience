@@ -49,3 +49,27 @@ export async function extendLine<T = Record<string, unknown>>(
   }
   return { ok: true, entries: data as T[], periodEnd, warning };
 }
+
+/**
+ * Prolonge plusieurs lignes (« tous les réseaux ») : chaque ligne est traitée seule ; une ligne refusée
+ * n'empêche pas les autres et elle est nommée dans le résultat.
+ */
+export async function extendLines<T extends { editorial_line_id: string } = { editorial_line_id: string }>(
+  db: Db,
+  lines: (Line & { channel: string | null })[],
+  entries: (Entry & { editorial_line_id: string })[],
+  months: number,
+  columns = "*",
+): Promise<{ added: T[]; ends: Record<string, string>; done: string[]; failed: string[]; warnings: string[] }> {
+  const out = { added: [] as T[], ends: {} as Record<string, string>, done: [] as string[], failed: [] as string[], warnings: [] as string[] };
+  for (const l of lines) {
+    const name = l.channel ?? "";
+    const r = await extendLine<T>(db, l, entries.filter((e) => e.editorial_line_id === l.id), months, columns);
+    if (!r.ok) { out.failed.push(`${name} : ${r.error}`); continue; }
+    out.added.push(...r.entries);
+    if (r.periodEnd) out.ends[l.id] = r.periodEnd;
+    if (r.warning) out.warnings.push(`${name} : ${r.warning}`);
+    out.done.push(name);
+  }
+  return out;
+}

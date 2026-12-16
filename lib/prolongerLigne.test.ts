@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { extendLine, weeksForMonths } from "./lineExtend";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ExtendLineForm from "../components/editorial/ExtendLineForm";
+import { extendLine, extendLines, weeksForMonths } from "./lineExtend";
 
 const line = { id: "L1", period_start: "2026-12-28", period_end: "2027-04-25" };
 const entries = Array.from({ length: 17 }, (_, i) => ({ week_number: i + 1, format: i === 16 ? "Carrousel" : "Image", frequency: "3 par semaine", suggested_time: "18 h", content_type: "Éducatif" }));
@@ -64,5 +67,32 @@ describe("prolonger la ligne éditoriale", () => {
     expect(src).toContain("Prolonger");
     expect(src).toContain("Tous les réseaux");
     expect(src).toMatch(/extendLine\(/);
+  });
+
+  it("tous les réseaux : chaque ligne est prolongée ; une ligne sans semaine est nommée, les autres passent", async () => {
+    const f = fakeDb();
+    const lines = [{ ...line, channel: "Facebook" }, { id: "L2", period_start: "2026-12-28", period_end: "2027-04-25", channel: "Instagram" }, { id: "L3", period_start: "2026-12-28", period_end: null, channel: "TikTok" }];
+    const all = [...entries.map((e) => ({ ...e, editorial_line_id: "L1" })), ...entries.slice(0, 5).map((e) => ({ ...e, editorial_line_id: "L2" }))];
+    const r = await extendLines(f.db as never, lines, all, 1);
+    expect(r.done).toEqual(["Facebook", "Instagram"]);
+    expect(r.failed).toEqual([expect.stringMatching(/^TikTok : Ajoutez d'abord/)]);
+    const inserts = f.calls.filter((c) => c.op === "insert").map((c) => (c.payload as { editorial_line_id: string; week_number: number }[]));
+    expect(inserts.map((rows) => [rows[0].editorial_line_id, rows[0].week_number, rows.length])).toEqual([["L1", 18, 4], ["L2", 6, 4]]);
+    expect(r.added).toHaveLength(8);
+    expect(r.ends).toEqual({ L1: "2027-05-23" }); // L2 : sa fin de période couvre déjà les nouvelles semaines
+    const tab = readFileSync(join(process.cwd(), "components/EditorialTab.tsx"), "utf8");
+    expect(tab).toMatch(/extendScope === "all" \? lines : \[active\]/);
+  });
+
+  it("bouton désactivé tant que la ligne n'a pas de semaine, avec explication ; « Tous les réseaux » seulement s'il y en a plusieurs", () => {
+    const props = { channel: "Facebook", busy: false, months: 4, scope: "one" as const, onMonths: () => {}, onScope: () => {}, onExtend: () => {} };
+    const empty = renderToStaticMarkup(createElement(ExtendLineForm, { ...props, networks: 1, hasWeeks: false }));
+    expect(empty).toMatch(/<button[^>]*disabled=""[^>]*>Prolonger<\/button>/);
+    expect(empty).toContain("Ajoutez d’abord une semaine");
+    expect(empty).not.toContain("Tous les réseaux");
+    const ok = renderToStaticMarkup(createElement(ExtendLineForm, { ...props, networks: 3, hasWeeks: true }));
+    expect(ok).not.toMatch(/disabled=""/);
+    expect(ok).toContain("Tous les réseaux");
+    expect(ok).toContain("4 mois (17 semaines)");
   });
 });

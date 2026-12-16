@@ -6,7 +6,8 @@ import { callGenerate } from "@/lib/api";
 import { addDays } from "@/lib/posts";
 import { periodRange, type EntryStatus, type PeriodMonths } from "@/lib/editorial";
 import { createWeek } from "@/lib/manualEntry";
-import { extendLine, weeksForMonths } from "@/lib/lineExtend";
+import { extendLine, extendLines, weeksForMonths } from "@/lib/lineExtend";
+import ExtendLineForm from "@/components/editorial/ExtendLineForm";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
@@ -183,25 +184,23 @@ export default function EditorialTab({
   async function extend() {
     if (!active) return;
     const targets = extendScope === "all" ? lines : [active];
-    const label = extendScope === "all" ? "tous les réseaux" : active.channel;
-    if (!window.confirm(`Ajouter ${weeksForMonths(extendMonths)} semaines vides (${extendMonths} mois) à la suite, pour ${label} ? Rien d'existant n'est effacé.`)) return;
+    const label = extendScope === "all" ? "Tous les réseaux" : active.channel;
+    if (!window.confirm(`Prolonger « ${label} » de ${extendMonths} mois : ${weeksForMonths(extendMonths)} semaines vides ajoutées à la suite. Rien d'existant n'est effacé.`)) return;
     setError(null);
     setNotice(null);
     setExtending(true);
     setSave("saving");
-    const done: string[] = [];
-    const failed: string[] = [];
-    const warnings: string[] = [];
-    for (const l of targets) {
-      const own = entries.filter((e) => e.editorial_line_id === l.id);
-      if (!own.length) { failed.push(`${l.channel} (aucune semaine)`); continue; }
-      const r = await extendLine(supabase, l, own, extendMonths, ENTRY_COLUMNS);
-      if (!r.ok) { failed.push(`${l.channel} : ${r.error}`); continue; }
-      setEntries((es) => [...es, ...(r.entries as Entry[])]);
-      if (r.periodEnd) setLines((ls) => ls.map((x) => (x.id === l.id ? { ...x, period_end: r.periodEnd } : x)));
-      if (r.warning) warnings.push(`${l.channel} : ${r.warning}`);
-      done.push(l.channel ?? "");
+    let r: Awaited<ReturnType<typeof extendLines>>;
+    if (extendScope === "all") r = await extendLines(supabase, targets, entries, extendMonths, ENTRY_COLUMNS);
+    else {
+      const one = await extendLine(supabase, active, lineEntries, extendMonths, ENTRY_COLUMNS);
+      r = one.ok
+        ? { added: one.entries as Entry[], ends: one.periodEnd ? { [active.id]: one.periodEnd } : {}, done: [active.channel ?? ""], failed: [], warnings: one.warning ? [one.warning] : [] }
+        : { added: [], ends: {}, done: [], failed: [`${active.channel} : ${one.error}`], warnings: [] };
     }
+    setEntries((es) => [...es, ...(r.added as unknown as Entry[])]);
+    setLines((ls) => ls.map((x) => (r.ends[x.id] ? { ...x, period_end: r.ends[x.id] } : x)));
+    const { done, failed, warnings } = r;
     setExtending(false);
     setSave(failed.length ? "error" : "saved");
     if (done.length) setNotice([`Ligne prolongée de ${extendMonths} mois : ${done.join(", ")}. Les nouvelles semaines sont vides, à remplir.`, ...warnings].join(" "));
@@ -336,26 +335,8 @@ export default function EditorialTab({
       )}
 
       {active && !adding && (
-        <div className="card-flat mt-3 flex flex-wrap items-end gap-3">
-          <div>
-            <label className="label" htmlFor="extend-months">Prolonger la ligne de</label>
-            <select id="extend-months" className="input" value={extendMonths} onChange={(e) => setExtendMonths(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6].map((m) => (<option key={m} value={m}>{m} mois ({weeksForMonths(m)} semaines)</option>))}
-            </select>
-          </div>
-          <div>
-            <label className="label" htmlFor="extend-scope">Pour</label>
-            <select id="extend-scope" className="input" value={extendScope} onChange={(e) => setExtendScope(e.target.value as "one" | "all")}>
-              <option value="one">{active.channel}</option>
-              {lines.length > 1 && <option value="all">Tous les réseaux</option>}
-            </select>
-          </div>
-          <button type="button" className="btn-secondary" onClick={() => void extend()} disabled={extending || lineEntries.length === 0}
-            title={lineEntries.length === 0 ? "Ajoutez d'abord une semaine : la prolongation part de la dernière." : undefined}>
-            {extending ? "Prolongation…" : "Prolonger"}
-          </button>
-          <p className="caption basis-full">Ajoute des semaines vides à la suite de la dernière, avec leurs dates, en gardant le format, la fréquence et l&apos;horaire. Rien n&apos;est effacé.</p>
-        </div>
+        <ExtendLineForm channel={active.channel ?? ""} networks={lines.length} hasWeeks={lineEntries.length > 0} busy={extending}
+          months={extendMonths} scope={extendScope} onMonths={setExtendMonths} onScope={setExtendScope} onExtend={() => void extend()} />
       )}
 
       {active && lineEntries.length === 0 && !adding && (
