@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
-import { AUDIT_CRITERIA, saveGridAudit } from "@/lib/auditGrid";
+import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
 import GenerateError from "./GenerateError";
@@ -183,14 +183,20 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
 
       <details className="mt-8" open={!ai}>
         <summary className="cursor-pointer text-[17px] font-semibold">Grille à la main (sans IA)</summary>
-        <p className="mt-2 max-w-3xl text-[15px] text-ink-secondary">Notez chaque critère de 0 (absent) à 5 (excellent) pour le réseau choisi en haut. Le score sur 100 et les priorités d&apos;amélioration sont calculés tout de suite.</p>
+        <p className="mt-2 max-w-3xl text-[15px] text-ink-secondary">Notez chaque critère de 0 (absent) à 5 (excellent) pour le réseau choisi en haut, en vous aidant des repères sous chaque critère. Le score sur 100 et les priorités d&apos;amélioration sont calculés tout de suite.</p>
         <ul className="mt-4 divide-y hairline">
           {AUDIT_CRITERIA.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
-              <span className="min-w-[220px] flex-1"><span className="block text-[15px] font-medium">{c.label}</span><span className="caption">{c.hint}</span></span>
+              <span className="min-w-[220px] flex-1"><span className="block text-[15px] font-medium">{c.label}</span><span className="caption">{c.hint}</span>
+                <span className="mt-1.5 grid gap-0.5 text-[13px] text-ink-secondary">
+                  <span><b className="font-semibold text-ink">0</b> : {c.scale[0]}</span>
+                  <span><b className="font-semibold text-ink">3</b> : {c.scale[3]}</span>
+                  <span><b className="font-semibold text-ink">5</b> : {c.scale[5]}</span>
+                </span>
+              </span>
               <div role="radiogroup" aria-label={`Note pour ${c.label}`} className="flex gap-1">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" role="radio" aria-checked={grid[c.id] === n} onClick={() => setGrid((g) => ({ ...g, [c.id]: n }))} className={`h-9 w-9 rounded-lg border text-[14px] font-semibold ${grid[c.id] === n ? "border-accent bg-accent text-white" : "border-black/10 bg-white"}`}>{n}</button>
+                  <button key={n} type="button" role="radio" title={noteHint(c, n)} aria-checked={grid[c.id] === n} onClick={() => setGrid((g) => ({ ...g, [c.id]: n }))} className={`h-9 w-9 rounded-lg border text-[14px] font-semibold ${grid[c.id] === n ? "border-accent bg-accent text-white" : "border-black/10 bg-white"}`}>{n}</button>
                 ))}
               </div>
             </li>
