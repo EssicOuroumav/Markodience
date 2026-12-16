@@ -11,5 +11,6 @@ export const SECTORS = [
   "Associations & ONG",
   "Institutions publiques",
   "Médias & divertissement",
+  "Design, communication & marketing",
   "Autre",
 ] as const;

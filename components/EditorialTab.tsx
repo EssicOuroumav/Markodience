@@ -6,6 +6,10 @@ import { callGenerate } from "@/lib/api";
 import { addDays } from "@/lib/posts";
 import { periodRange, type EntryStatus, type PeriodMonths } from "@/lib/editorial";
 import { createWeek } from "@/lib/manualEntry";
+import { extendLine, extendLines, weeksForMonths } from "@/lib/lineExtend";
+import { buildEditorialPdf, type ExportOpts } from "@/lib/planPdf";
+import PdfExportButton from "./PdfExportButton";
+import ExtendLineForm from "@/components/editorial/ExtendLineForm";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
@@ -40,6 +44,7 @@ export type Line = { id: string; channel: string | null; period_start: string | 
 
 const ENTRY_COLUMNS =
   "id, editorial_line_id, week_number, position, theme, content_type, format, frequency, suggested_time, status, validation_status, validated_by, validated_at, validation_requested_by, validation_requested_at, phase, campaign";
+const fileBrand = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "") || "Marque";
 const CHANNEL_OPTIONS = ["Facebook", "Instagram", "TikTok", "YouTube", "Site web", "Autre"];
 
 export default function EditorialTab({
@@ -51,6 +56,7 @@ export default function EditorialTab({
   profiles = {},
   initialRows = [],
   pillarRoles = {},
+  exportOpts,
 }: {
   brandId: string;
   initialLines: Line[];
@@ -60,10 +66,15 @@ export default function EditorialTab({
   profiles?: Record<string, NetworkStage>;
   initialRows?: LineRow[];
   pillarRoles?: Record<string, string>;
+  exportOpts: ExportOpts;
 }) {
   const supabase = createClient();
   const [lines, setLines] = useState<Line[]>(initialLines);
   const [entries, setEntries] = useState<Entry[]>(initialEntries);
+  const [extendMonths, setExtendMonths] = useState(4);
+  const [extendScope, setExtendScope] = useState<"one" | "all">("one");
+  const [extending, setExtending] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [rows, setRows] = useState<LineRow[]>(initialRows);
   const [activeId, setActiveId] = useState<string | null>(initialLines[0]?.id ?? null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -176,6 +187,44 @@ export default function EditorialTab({
     setSave("saved");
   }
 
+  async function extend() {
+    if (!active) return;
+    const targets = extendScope === "all" ? lines : [active];
+    const label = extendScope === "all" ? "Tous les réseaux" : active.channel;
+    if (!window.confirm(`Prolonger « ${label} » de ${extendMonths} mois : ${weeksForMonths(extendMonths)} semaines vides ajoutées à la suite. Rien d'existant n'est effacé.`)) return;
+    setError(null);
+    setNotice(null);
+    setExtending(true);
+    setSave("saving");
+    let r: Awaited<ReturnType<typeof extendLines>>;
+    if (extendScope === "all") r = await extendLines(supabase, targets, entries, extendMonths, ENTRY_COLUMNS);
+    else {
+      const one = await extendLine(supabase, active, lineEntries, extendMonths, ENTRY_COLUMNS);
+      r = one.ok
+        ? { added: one.entries as Entry[], ends: one.periodEnd ? { [active.id]: one.periodEnd } : {}, done: [active.channel ?? ""], failed: [], warnings: one.warning ? [one.warning] : [] }
+        : { added: [], ends: {}, done: [], failed: [`${active.channel} : ${one.error}`], warnings: [] };
+    }
+    setEntries((es) => [...es, ...(r.added as unknown as Entry[])]);
+    setLines((ls) => ls.map((x) => (r.ends[x.id] ? { ...x, period_end: r.ends[x.id] } : x)));
+    const { done, failed, warnings } = r;
+    setExtending(false);
+    setSave(failed.length ? "error" : "saved");
+    if (done.length) setNotice([`Ligne prolongée de ${extendMonths} mois : ${done.join(", ")}. Les nouvelles semaines sont vides, à remplir.`, ...warnings].join(" "));
+    if (failed.length) setError(`Non prolongé : ${failed.join(" ; ")}`);
+  }
+
+  async function exportPdf(build: () => { save(name: string): void }, name: string) {
+    setPdfBusy(true);
+    setError(null);
+    try {
+      build().save(name);
+    } catch {
+      setError("Le PDF n'a pas pu être créé. Réessayez.");
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
   async function generateLine() {
     if (!active) return;
     setBusy("line");
@@ -213,6 +262,8 @@ export default function EditorialTab({
     <section>
       <PageHeader tab="editorial">
           <SaveIndicator state={save} />
+          <PdfExportButton busy={pdfBusy} emptyReason={entries.length ? null : "Ajoutez d'abord des semaines à la ligne."}
+            onExport={() => void exportPdf(() => buildEditorialPdf({ brandName: brand.name, ...exportOpts, lines: lines.map((l) => ({ ...l, entries: entries.filter((e) => e.editorial_line_id === l.id) })) }), `Ligne_editoriale_${fileBrand(brand.name)}.pdf`)} />
           <button type="button" className="btn-secondary" onClick={() => setImporting((v) => !v)} aria-expanded={importing}>Importer un plan</button>
           <div ref={menuRef} className="relative">
             <button type="button" className="btn-secondary gap-2" aria-haspopup="listbox" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
@@ -301,6 +352,11 @@ export default function EditorialTab({
           </div>
           <button type="submit" className="btn-secondary">Ajouter une semaine</button>
         </form>
+      )}
+
+      {active && !adding && (
+        <ExtendLineForm channel={active.channel ?? ""} networks={lines.length} hasWeeks={lineEntries.length > 0} busy={extending}
+          months={extendMonths} scope={extendScope} onMonths={setExtendMonths} onScope={setExtendScope} onExtend={() => void extend()} />
       )}
 
       {active && lineEntries.length === 0 && !adding && (
