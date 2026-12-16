@@ -7,7 +7,7 @@ import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
 import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
-import { afterDelete, deleteAudit } from "@/lib/auditActions";
+import { actionTitle, addImprovementAction, afterDelete, deleteAudit } from "@/lib/auditActions";
 import AuditScale from "./AuditScale";
 import AuditReport from "./AuditReport";
 import AuditTrend from "./AuditTrend";
@@ -24,7 +24,7 @@ const scoreOf = (d: unknown) => (typeof (d as { score?: unknown })?.score === "n
 const summaryOf = (d: unknown) => (typeof (d as { summary?: unknown })?.summary === "string" ? (d as { summary: string }).summary : "");
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-export default function AuditTab({ brandId, initial }: { brandId: string; initial: AuditRow[] }) {
+export default function AuditTab({ brandId, initial, actionTitles = [] }: { brandId: string; initial: AuditRow[]; actionTitles?: string[] }) {
   const supabase = createClient();
   const ai = useAiAvailable();
   const [audits, setAudits] = useState<AuditRow[]>(initial);
@@ -40,6 +40,17 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
   const [gridSaving, setGridSaving] = useState(false);
 
   const [listError, setListError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string[]>(actionTitles);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  async function addAction(title: string) {
+    if (!current) return;
+    setActionError(null);
+    const net = networkOf(current.report_data);
+    const r = await addImprovementAction(supabase, brandId, net, title);
+    if (!r.ok) return setActionError(r.error);
+    setAdded((a) => [...a, actionTitle(net, title)]);
+  }
 
   async function removeAudit(a: AuditRow) {
     if (!window.confirm("Supprimer cet audit ? Son score, son résultat et les fichiers envoyés seront effacés définitivement.")) return;
@@ -220,7 +231,8 @@ export default function AuditTab({ brandId, initial }: { brandId: string; initia
       {current && (
         <div className="mt-10">
           <h2 className="section-title mb-5">Résultat de l&apos;audit</h2>
-          <AuditReport data={current.report_data} />
+          {actionError && <p role="alert" className="mb-4 text-[15px] text-danger">{actionError}</p>}
+          <AuditReport data={current.report_data} addedActions={added} onAddAction={addAction} />
         </div>
       )}
 
