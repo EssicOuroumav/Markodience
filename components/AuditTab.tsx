@@ -7,7 +7,7 @@ import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
 import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
-import { applyBaselines, parseBaselines, type BaselineInputs } from "@/lib/auditBaselines";
+import { applyBaselines, baselineNotice, parseBaselines, type BaselineInputs } from "@/lib/auditBaselines";
 import { BASE_METRICS } from "@/lib/kpiUnify";
 import { actionTitle, addImprovementAction, afterDelete, deleteAudit } from "@/lib/auditActions";
 import AuditScale from "./AuditScale";
@@ -45,6 +45,7 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
 
   const [listError, setListError] = useState<string | null>(null);
   const [baseInputs, setBaseInputs] = useState<BaselineInputs>({});
+  const [baseNotice, setBaseNotice] = useState<string | null>(null);
   const [added, setAdded] = useState<string[]>(actionTitles);
   const [actionError, setActionError] = useState<{ auditId: string; text: string } | null>(null);
   const [pending, setPending] = useState<string[]>([]);
@@ -105,7 +106,7 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
       setGridSaving(false);
     }
     if (!r.ok) return setGridError(r.error);
-    await applyBaselines(supabase, brandId, base.values);
+    setBaseNotice(baselineNotice(await applyBaselines(supabase, brandId, base.values)));
     setBaseInputs({});
     setAudits((a) => [r.row, ...a]);
     setCurrent(r.row);
@@ -175,7 +176,7 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
 
     const { report } = res.data as { id: string; report: unknown };
     const row: AuditRow = { id: auditId.current, created_at: new Date().toISOString(), report_data: report };
-    await applyBaselines(supabase, brandId, base.values);
+    setBaseNotice(baselineNotice(await applyBaselines(supabase, brandId, base.values)));
     setBaseInputs({});
     setAudits((a) => [row, ...a]);
     setCurrent(row);
@@ -202,7 +203,7 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
       <fieldset className="mt-6">
         <legend className="label">Chiffres du mois dernier (facultatif)</legend>
         <p className="caption mb-3">Ils deviennent le point de départ de vos indicateurs dans Performance, s&apos;il n&apos;est pas encore rempli.</p>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {BASE_METRICS.map((m) => (
             <label key={m.metric} className="text-[13px] text-ink-secondary">{m.name}
               <input className="input mt-1 !py-1.5" inputMode="decimal" placeholder="—" value={baseInputs[m.metric] ?? ""} onChange={(e) => setBaseInputs((b) => ({ ...b, [m.metric]: e.target.value }))} />
@@ -290,6 +291,7 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
       <AuditTrend rows={audits} />
 
       <div className="mt-14">
+        {baseNotice && <p role="status" className="mb-4 text-[15px] text-ink-secondary">{baseNotice}</p>}
         <h2 className="section-title">Historique des audits</h2>
         {listError && <p role="alert" className="mt-3 text-[15px] text-danger">{listError}</p>}
         {audits.length === 0 ? (

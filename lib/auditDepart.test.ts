@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyBaselines, parseBaselines } from "./auditBaselines";
+import { applyBaselines, baselineNotice, parseBaselines } from "./auditBaselines";
 
-function fakeDb(fail = false) {
+function fakeDb(fail = false, filled: string[] = []) {
   const calls: string[] = [];
   return {
     calls,
@@ -11,7 +11,12 @@ function fakeDb(fail = false) {
       const parts = [`${t} baseline=${row.baseline}`];
       const chain = {
         eq: (k: string, v: string) => { parts.push(`${k}=${v}`); return chain; },
-        is: async (k: string, v: null) => { parts.push(`${k} is ${v}`); calls.push(parts.join(" ")); return { error: fail ? { message: "column metric does not exist" } : null }; },
+        is: (k: string, v: null) => ({ select: async () => {
+          parts.push(`${k} is ${v}`);
+          calls.push(parts.join(" "));
+          const metric = parts.find((p) => p.startsWith("metric="))?.slice(7) ?? "";
+          return fail ? { data: null, error: { message: "column metric does not exist" } } : { data: filled.includes(metric) ? [] : [{ id: metric }], error: null };
+        } }),
       };
       return chain;
     } }) },
@@ -31,7 +36,10 @@ describe("chiffres de départ pendant l'audit", () => {
 
   it("devient le point de départ de l'indicateur de base, seulement s'il est vide", async () => {
     const f = fakeDb();
-    await applyBaselines(f.db as never, "b1", { reach: 3200, new_followers: 45 });
+    const ensured: string[] = [];
+    const r = await applyBaselines(f.db as never, "b1", { reach: 3200, new_followers: 45 }, async (_db, id) => { ensured.push(id); return true; });
+    expect(ensured).toEqual(["b1"]); // indicateurs de base créés d'abord s'ils manquent (Performance jamais ouvert)
+    expect(r).toEqual({ applied: ["Portée", "Nouveaux abonnés"], kept: [] });
     expect(f.calls).toEqual([
       "kpi_definitions baseline=3200 brand_profile_id=b1 metric=reach baseline is null",
       "kpi_definitions baseline=45 brand_profile_id=b1 metric=new_followers baseline is null",
@@ -40,9 +48,17 @@ describe("chiffres de départ pendant l'audit", () => {
 
   it("champs vides : rien n'est écrit ; colonne absente : pas d'erreur", async () => {
     const f = fakeDb();
-    await applyBaselines(f.db as never, "b1", {});
+    const ensure = async () => true;
+    expect(await applyBaselines(f.db as never, "b1", {}, ensure)).toEqual({ applied: [], kept: [] });
     expect(f.calls).toEqual([]);
-    await expect(applyBaselines(fakeDb(true).db as never, "b1", { reach: 1 })).resolves.toBeUndefined();
+    expect(await applyBaselines(fakeDb(true).db as never, "b1", { reach: 1 }, async () => { throw new Error("x"); })).toEqual({ applied: [], kept: ["Portée"] });
+  });
+
+  it("point de départ déjà rempli : non modifié, et on le dit", async () => {
+    const r = await applyBaselines(fakeDb(false, ["engagement"]).db as never, "b1", { reach: 10, engagement: 5 }, async () => true);
+    expect(r).toEqual({ applied: ["Portée"], kept: ["Engagement"] });
+    expect(baselineNotice(r)).toBe("Point de départ enregistré dans Performance : Portée. Non modifié (déjà rempli ou indisponible) : Engagement.");
+    expect(baselineNotice({ applied: [], kept: [] })).toBeNull();
   });
 
   it("les champs sont dans l'écran d'audit, pour l'IA et pour la grille", () => {
