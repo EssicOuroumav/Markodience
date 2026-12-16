@@ -1,7 +1,7 @@
 import autoTable from "jspdf-autotable";
 import { jsPDF } from "jspdf";
 import { auditOutput } from "./ai/schemas";
-import { ALL_CRITERIA } from "./auditGrid";
+import { ALL_CRITERIA, criteriaFor } from "./auditGrid";
 import { dateLabel } from "./kpi";
 import { drawLogo } from "./pdfLogo";
 import { accentFrom } from "./theme";
@@ -105,7 +105,8 @@ export function buildAuditPdf({ brandName, createdAt, data, exportDate, watermar
     for (const s of r.improvements) item(s.title, s.description, PRIORITY[s.priority]);
   }
   if (notes) {
-    const rows = ALL_CRITERIA.filter((c) => typeof notes[c.id] === "number").map((c) => [c.label, `${notes[c.id]} / 5`]);
+    const order = [...criteriaFor(r.network), ...ALL_CRITERIA].filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i);
+    const rows = order.filter((c) => typeof notes[c.id] === "number").map((c) => [c.label, `${notes[c.id]} / 5`]);
     if (rows.length) {
       heading("Notes par critère");
       autoTable(doc, {

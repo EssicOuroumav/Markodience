@@ -42,6 +42,15 @@ describe("grille adaptée au réseau", () => {
     expect(t).toContain("Régularité | 3 / 5");
   });
 
+  it("un nouvel audit WhatsApp : le PDF suit l'ordre de la grille remplie", () => {
+    const ids = criteriaFor("WhatsApp").map((c) => c.id);
+    const data = { source: "grille", network: "WhatsApp", score: 60, summary: "Nouveau.", strengths: [], improvements: [], notes: all(ids, 3) };
+    const t = [...buildAuditPdf({ brandName: "M", createdAt: "2027-01-15", data }).output().matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]).join(" | ");
+    const pos = criteriaFor("WhatsApp").map((c) => t.indexOf(`${c.label.replace(/'/g, "'")} | 3 / 5`));
+    expect(pos.every((p) => p > 0)).toBe(true);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
+
   it("la FAQ donne le même nombre de fichiers que l'écran", () => {
     const faq = readFileSync(join(process.cwd(), "lib/faq.ts"), "utf8");
     expect(faq).toContain(`jusqu’à ${MAX_FILES} fichiers`);
