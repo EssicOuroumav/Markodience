@@ -136,3 +136,6 @@ export function buildEditorialPdf(c: Common & { lines: PdfLine[] }): jsPDF {
   }
   return f.finish();
 }
+
+export type ExportOpts = { color?: string | null; logo?: string | null; watermark: boolean; footer: string };
+

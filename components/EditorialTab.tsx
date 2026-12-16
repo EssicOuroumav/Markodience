@@ -7,7 +7,7 @@ import { addDays } from "@/lib/posts";
 import { periodRange, type EntryStatus, type PeriodMonths } from "@/lib/editorial";
 import { createWeek } from "@/lib/manualEntry";
 import { extendLine, extendLines, weeksForMonths } from "@/lib/lineExtend";
-import { buildEditorialPdf } from "@/lib/planPdf";
+import { buildEditorialPdf, type ExportOpts } from "@/lib/planPdf";
 import PdfExportButton from "./PdfExportButton";
 import ExtendLineForm from "@/components/editorial/ExtendLineForm";
 import GenerateError from "./GenerateError";
@@ -56,7 +56,7 @@ export default function EditorialTab({
   profiles = {},
   initialRows = [],
   pillarRoles = {},
-  exportOpts = { watermark: false, footer: "Markodience" },
+  exportOpts,
 }: {
   brandId: string;
   initialLines: Line[];
@@ -66,7 +66,7 @@ export default function EditorialTab({
   profiles?: Record<string, NetworkStage>;
   initialRows?: LineRow[];
   pillarRoles?: Record<string, string>;
-  exportOpts?: { color?: string | null; logo?: string | null; watermark: boolean; footer: string };
+  exportOpts: ExportOpts;
 }) {
   const supabase = createClient();
   const [lines, setLines] = useState<Line[]>(initialLines);

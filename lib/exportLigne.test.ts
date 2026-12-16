@@ -73,4 +73,14 @@ describe("PDF des piliers et de la ligne éditoriale", () => {
       expect(src).toContain("footerBrand(");
     }
   });
+
+  it("réglages d'abonnement obligatoires sur les deux écrans (pas de valeur par défaut sans filigrane), transmis par les deux pages", () => {
+    for (const f of ["components/PillarsTab.tsx", "components/EditorialTab.tsx"]) {
+      const src = readFileSync(join(process.cwd(), f), "utf8");
+      expect(src).toContain("exportOpts: ExportOpts;");
+      expect(src).not.toMatch(/exportOpts = \{/);
+    }
+    for (const f of ["app/dashboard/pillars/page.tsx", "app/dashboard/editorial/page.tsx"])
+      expect(readFileSync(join(process.cwd(), f), "utf8")).toContain("watermark: PLANS[plan].exportWatermark, footer: footerBrand(plan, user.user_metadata)");
+  });
 });

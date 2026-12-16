@@ -14,7 +14,7 @@ import GenerateError from "./GenerateError";
 import { clampPct, createPillar } from "@/lib/manualEntry";
 import PageHeader from "./PageHeader";
 import PdfExportButton from "./PdfExportButton";
-import { buildPillarsPdf } from "@/lib/planPdf";
+import { buildPillarsPdf, type ExportOpts } from "@/lib/planPdf";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 export type Pillar = {
@@ -26,9 +26,9 @@ const fileBrand = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const SEGMENT = ["bg-accent", "bg-accent-light", "bg-success", "bg-warning", "bg-ink/70", "bg-black/25", "bg-accent/50"];
 
-export default function PillarsTab({ brandId, initial, objectives, personas, diagnostic: initialDiag, ideaCounts: initialCounts, brandName = "", exportOpts = { watermark: false, footer: "Markodience" } }: {
+export default function PillarsTab({ brandId, initial, objectives, personas, diagnostic: initialDiag, ideaCounts: initialCounts, brandName = "", exportOpts }: {
   brandName?: string;
-  exportOpts?: { color?: string | null; logo?: string | null; watermark: boolean; footer: string };
+  exportOpts: ExportOpts;
   brandId: string; initial: Pillar[]; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; ideaCounts: Record<string, { total: number; kept: number }>;
 }) {
   const supabase = createClient();
