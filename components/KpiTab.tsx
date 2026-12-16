@@ -106,8 +106,8 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
 
   async function exportPdf(m: string, raw: unknown) {
     const [{ buildKpiPdf, kpiFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/kpiPdf"), import("@/lib/pdfLogo")]);
-    const logo = await loadLogoForPdf(logoUrl);
-    buildKpiPdf({ brandName, month: m, data: toForm(raw), watermark, color: brandColor, customIndicators, footer, logo }).save(kpiFileName(brandName, m));
+    const [logo, content] = await Promise.all([loadLogoForPdf(logoUrl), import("@/lib/kpiReportContent").then(({ loadKpiReportContent }) => loadKpiReportContent(supabase, brandId, m))]);
+    buildKpiPdf({ brandName, month: m, data: toForm(raw), watermark, color: brandColor, customIndicators, footer, logo, content }).save(kpiFileName(brandName, m));
   }
 
   const field = (id: string, label: string, value: number, onChange: (n: number) => void) => (

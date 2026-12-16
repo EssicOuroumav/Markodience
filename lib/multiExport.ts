@@ -1,3 +1,4 @@
+import { loadKpiReportContent } from "./kpiReportContent";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EMPTY_KPI, kpiData, monthLabel, type KpiData } from "./kpi";
 import { customIndicators, normalizeObjectives } from "./objectives";
@@ -53,11 +54,12 @@ export async function buildClientsZip(supabase: SupabaseClient, brands: Brand[],
       supabase.from("kpi_reports").select("data, submitted_at").eq("brand_profile_id", b.id).eq("month", month).maybeSingle(),
       loadLogoForPdf(b.logo_url),
     ]);
+    const content = report ? await loadKpiReportContent(supabase, b.id, month) : null;
     if (id?.positioning) dir.file(brandGuideFileName(b.name), buildBrandGuidePdf({ brandName: b.name, color: b.primary_color, identity: id, pillars: pillars ?? [], tone, footer, logo }).output("arraybuffer"));
     const parsed = report ? kpiData.safeParse(report.data) : null;
     const data = parsed?.success ? parsed.data : report ? EMPTY_KPI : null;
     if (report && data) {
-      dir.file(kpiFileName(b.name, month), buildKpiPdf({ brandName: b.name, month, data, color: b.primary_color, customIndicators: customIndicators(normalizeObjectives(id?.marketing_objectives)), footer, logo }).output("arraybuffer"));
+      dir.file(kpiFileName(b.name, month), buildKpiPdf({ brandName: b.name, month, data, color: b.primary_color, customIndicators: customIndicators(normalizeObjectives(id?.marketing_objectives)), footer, logo, content }).output("arraybuffer"));
     }
     rows.push({ brand: b.name, month, submitted: !!report?.submitted_at, data });
   }
