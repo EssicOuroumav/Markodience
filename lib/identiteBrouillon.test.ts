@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { initialAnswers, saveDraft, validateQuestionnaire, type Answers } from "./identityManual";
+import { describe, expect, it, vi } from "vitest";
+import { draftSaver, initialAnswers, saveDraft, validateQuestionnaire, type Answers } from "./identityManual";
 
 const full: Answers = {
   brand_name: "ONG AICHA",
@@ -47,9 +47,46 @@ describe("brouillon du questionnaire Ma marque", () => {
     expect(empty).toMatchObject({ brand_name: "ONG AICHA", sector: "Associations & ONG", offer: "", segments: [""], personality: ["", "", ""], goal: "notoriete", channels: [] });
   });
 
+  it("une seule sauvegarde après la dernière frappe, annulée au clic sur un bouton", async () => {
+    vi.useFakeTimers();
+    try {
+      const saved: string[] = [];
+      const states: string[] = [];
+      const s = draftSaver(async (a) => { saved.push(a.offer); return "saved"; }, (x) => states.push(x), 800);
+      s.schedule({ ...full, offer: "a" });
+      await vi.advanceTimersByTimeAsync(500);
+      s.schedule({ ...full, offer: "ab" });
+      await vi.advanceTimersByTimeAsync(799);
+      expect(saved).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(saved).toEqual(["ab"]);
+      expect(states.at(-1)).toBe("saved");
+      s.schedule({ ...full, offer: "abc" });
+      s.cancel();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(saved).toEqual(["ab"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("réseau coupé : l'indicateur passe en erreur", async () => {
+    vi.useFakeTimers();
+    try {
+      const states: string[] = [];
+      const s = draftSaver(() => Promise.reject(new Error("hors ligne")), (x) => states.push(x), 10);
+      s.schedule(full);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(states).toEqual(["saving", "error"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("l'écran garde le brouillon pendant la saisie et affiche l'état d'enregistrement", () => {
     const src = readFileSync(join(process.cwd(), "components/IdentityTab.tsx"), "utf8");
-    expect(src).toMatch(/saveDraft\(/);
+    expect(src).toMatch(/draftSaver\(\(a\) => saveDraft\(supabase, brandId, a\), setSave\)/);
+    expect(src).toMatch(/identity \|\| loading\) return saver\.cancel\(\)/);
     expect(src).toMatch(/initialAnswers\(/);
     expect(src).toMatch(/validateQuestionnaire\(/);
   });

@@ -15,7 +15,7 @@ import PageHeader from "./PageHeader";
 import ExtendIdentity from "./ExtendIdentity";
 import { FOUNDATION_FIELDS, parseFoundations, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
 import { notifyProgress } from "@/lib/progressEvents";
-import { cleanAnswers, initialAnswers, saveDraft, validateQuestionnaire, type Answers } from "@/lib/identityManual";
+import { cleanAnswers, draftSaver, initialAnswers, saveDraft, validateQuestionnaire, type Answers } from "@/lib/identityManual";
 
 type Segment = { name: string; description: string; need: string; barriers?: string; channels?: string; language?: string; best_time?: string };
 type Color = { color: string; usage: string };
@@ -78,18 +78,19 @@ export default function IdentityTab({
 
   // Brouillon : les réponses sont gardées pendant la saisie, avec ou sans IA.
   const typed = useRef(false);
+  const [saver] = useState(() => draftSaver((a) => saveDraft(supabase, brandId, a), setSave));
   useEffect(() => {
-    if (!typed.current || identity) return;
-    setSave("saving");
-    const t = setTimeout(() => { void saveDraft(supabase, brandId, q).then(setSave); }, 800);
-    return () => clearTimeout(t);
-  }, [q, identity, brandId, supabase]);
+    if (!typed.current || identity || loading) return saver.cancel();
+    saver.schedule(q);
+  }, [q, identity, loading, saver]);
+  useEffect(() => () => saver.cancel(), [saver]);
 
   async function generate() {
     setFormError(null);
     setError(null);
     const invalid = validateQuestionnaire(q);
     if (invalid) return setFormError(invalid);
+    saver.cancel();
     const payload = cleanAnswers(q);
     setLoading(true);
     const res = await callGenerate({ type: "identity", brand_profile_id: brandId, questionnaire: payload });

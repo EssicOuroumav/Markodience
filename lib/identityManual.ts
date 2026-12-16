@@ -63,3 +63,20 @@ export async function saveDraft(client: UpsertClient, brandId: string, q: Answer
   const { error } = await client.from("brand_identity").upsert({ brand_profile_id: brandId, questionnaire: q }, { onConflict: "brand_profile_id" });
   return error ? "error" : "saved";
 }
+
+/** Enregistrement différé du brouillon : une seule sauvegarde après la dernière frappe, annulable. */
+export function draftSaver(save: (q: Answers) => Promise<"saved" | "error">, onState: (s: "saving" | "saved" | "error") => void, delay = 800) {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+  return {
+    schedule(q: Answers) {
+      cancel();
+      onState("saving");
+      timer = setTimeout(() => {
+        timer = null;
+        save(q).then(onState, () => onState("error"));
+      }, delay);
+    },
+    cancel,
+  };
+}
