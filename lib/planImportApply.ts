@@ -1,3 +1,4 @@
+import { importedLever } from "./organicLever";
 import { addDays } from "./posts";
 import type { Db } from "./manualEntry";
 import { validatePlanImport, type ImportError, type ImportRows } from "./planImport";
@@ -80,7 +81,7 @@ export async function applyImport(db: Db, brandId: string, rows: ImportRows): Pr
     }
     const patch: Row = { brand_profile_id: brandId, networks };
     if (rows.organic.length) {
-      patch.organic = { levers: rows.organic.map((o) => ({ title: o.name, why: o.frequency, action: o.action })) };
+      patch.organic = { levers: rows.organic.map(importedLever) };
       patch.organic_done = [];
     }
     if (rows.kpis.length) {
