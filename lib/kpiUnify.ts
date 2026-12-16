@@ -50,8 +50,13 @@ export async function syncIndicators(db: Db, brandId: string, reports: ReportLit
     const plan1 = planSync(defs, [], [], custom);
     if (plan1.defs.length) {
       const ins = await db.from("kpi_definitions").insert(plan1.defs.map((d) => ({ ...d, brand_profile_id: brandId }))).select("id, metric");
-      if (ins.error) return false;
-      defs = [...defs, ...((ins.data ?? []) as DefLite[])];
+      if (ins.error) {
+        // Un autre chargement les a peut-être créés au même moment : on relit avant d'abandonner.
+        const again = await db.from("kpi_definitions").select("id, metric").eq("brand_profile_id", brandId);
+        if (again.error) return false;
+        defs = (again.data ?? []) as DefLite[];
+        if (planSync(defs, [], [], custom).defs.length) return false;
+      } else defs = [...defs, ...((ins.data ?? []) as DefLite[])];
     }
     const vals = await db.from("kpi_values").select("definition_id, month").eq("brand_profile_id", brandId);
     if (vals.error) return false;

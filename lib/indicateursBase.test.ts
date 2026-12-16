@@ -42,8 +42,24 @@ describe("indicateurs de base et reprise des rapports", () => {
     await expect(syncIndicators(db as never, "b1", [], [])).resolves.toBe(false);
   });
 
-  it("un indicateur de base n'a pas de bouton supprimer", () => {
+  it("écriture refusée (définitions ou valeurs) : false, sans exception", async () => {
+    const fake = (fail: "defs" | "values") => ({
+      from: (t: string) => ({
+        select: () => ({ eq: async () => ({ data: t === "kpi_definitions" ? [] : [], error: null }) }),
+        insert: () => {
+          const res = { data: null, error: fail === "defs" && t === "kpi_definitions" ? { message: "quota" } : fail === "values" && t === "kpi_values" ? { message: "refus" } : null };
+          return { select: async () => (t === "kpi_definitions" && fail === "values" ? { data: [{ id: "d0", metric: "reach" }], error: null } : res), then: (f: (v: unknown) => unknown) => Promise.resolve(res).then(f) };
+        },
+      }),
+    });
+    await expect(syncIndicators(fake("defs") as never, "b1", [], [])).resolves.toBe(false);
+    await expect(syncIndicators(fake("values") as never, "b1", [{ month: "2027-01-01", data: { reach: 5 } }], [])).resolves.toBe(false);
+  });
+
+  it("seuls les indicateurs créés à la main ont un bouton supprimer", () => {
     const src = read("components/PerformanceTab.tsx");
-    expect(src).toMatch(/!d\.metric \|\| d\.metric\.startsWith\("c_"\)\) && <button type="button" aria-label=\{`Supprimer \$\{d\.name\}`\}/);
+    expect(src).toMatch(/\{!d\.metric && <button type="button" aria-label=\{`Supprimer \$\{d\.name\}`\}/);
+    const page = read("app/dashboard/kpi/page.tsx");
+    expect(page).toMatch(/withMetric\.error \? supabase\.from\("kpi_definitions"\)\.select\(DEF_SELECT\)/);
   });
 });
