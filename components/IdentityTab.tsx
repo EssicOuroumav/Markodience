@@ -220,7 +220,7 @@ export default function IdentityTab({
               <button type="button" className="btn-secondary" onClick={setupManually} disabled={loading}><Check size={18} />Mettre en place mon identité</button>
               <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer avec l&apos;IA</button>
             </div>
-            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vos piliers, votre ligne éditoriale et votre calendrier se remplissent à la main, sans elle. " />}
+            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Cliquez sur « Mettre en place mon identité » : vos réponses sont placées dans la fiche, sans IA." />}
           </div>
         </div>
       </section>
