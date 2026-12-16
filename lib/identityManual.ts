@@ -1,0 +1,65 @@
+import type { Questionnaire } from "./ai/schemas";
+
+/** Réponses du questionnaire Ma marque telles que saisies (champs éventuellement vides). */
+export type Answers = {
+  brand_name: string;
+  sector: string;
+  offer: string;
+  segments: string[];
+  problem: string;
+  differentiation: string;
+  personality: string[];
+  goal: Questionnaire["goal"];
+  channels: string[];
+  avoid: string;
+};
+
+/** Réponses au chargement de la page : le brouillon enregistré, sinon des champs vides. */
+export function initialAnswers(prev: Partial<Answers> | null | undefined, brandName: string, sector: string): Answers {
+  return {
+    brand_name: prev?.brand_name ?? brandName,
+    sector: prev?.sector ?? sector,
+    offer: prev?.offer ?? "",
+    segments: prev?.segments?.length ? prev.segments : [""],
+    problem: prev?.problem ?? "",
+    differentiation: prev?.differentiation ?? "",
+    personality: prev?.personality?.length === 3 ? prev.personality : ["", "", ""],
+    goal: prev?.goal ?? "notoriete",
+    channels: prev?.channels ?? [],
+    avoid: prev?.avoid ?? "",
+  };
+}
+
+/** Réponses nettoyées, prêtes à enregistrer ou à envoyer à l'IA. */
+export function cleanAnswers(q: Answers): Answers {
+  return {
+    ...q,
+    brand_name: q.brand_name.trim(),
+    sector: q.sector.trim(),
+    offer: q.offer.trim(),
+    segments: q.segments.map((s) => s.trim()).filter(Boolean),
+    problem: q.problem.trim(),
+    differentiation: q.differentiation.trim(),
+    personality: q.personality.map((s) => s.trim()),
+    avoid: q.avoid.trim(),
+  };
+}
+
+/** Mêmes questions obligatoires pour l'IA et pour la mise en place à la main. Rend le message à afficher, ou null. */
+export function validateQuestionnaire(q: Answers): string | null {
+  const c = cleanAnswers(q);
+  if (!c.offer || !c.problem || !c.differentiation || c.segments.length === 0) return "Complétez les questions 3 à 6 (au moins un public visé).";
+  if (c.personality.some((w) => !w)) return "Indiquez trois mots décrivant la personnalité de la marque.";
+  if (c.channels.length === 0) return "Choisissez au moins un canal.";
+  return null;
+}
+
+type UpsertClient = {
+  from(table: string): { upsert(row: Record<string, unknown>, opts: { onConflict: string }): PromiseLike<{ error: unknown }> };
+};
+
+/** Garde les réponses en brouillon, sans toucher à l'identité déjà en place. */
+export async function saveDraft(client: UpsertClient, brandId: string, q: Answers): Promise<"saved" | "error"> {
+  const { error } = await client.from("brand_identity").upsert({ brand_profile_id: brandId, questionnaire: q }, { onConflict: "brand_profile_id" });
+  return error ? "error" : "saved";
+}
