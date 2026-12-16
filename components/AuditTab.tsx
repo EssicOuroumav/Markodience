@@ -46,16 +46,21 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
   const [actionError, setActionError] = useState<{ auditId: string; text: string } | null>(null);
   const [pending, setPending] = useState<string[]>([]);
 
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<{ auditId: string; text: string } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   async function exportPdf(a: AuditRow) {
+    if (pdfBusy) return;
     setPdfError(null);
+    setPdfBusy(true);
     try {
       const [{ buildAuditPdf, auditFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/auditPdf"), import("@/lib/pdfLogo")]);
       const logo = await loadLogoForPdf(logoUrl);
       buildAuditPdf({ brandName, createdAt: a.created_at, data: a.report_data, watermark, color: brandColor, footer, logo }).save(auditFileName(brandName, networkOf(a.report_data), a.created_at));
     } catch {
-      setPdfError("Le PDF n'a pas pu être préparé. Réessayez.");
+      setPdfError({ auditId: a.id, text: "Le PDF n'a pas pu être préparé. Réessayez." });
+    } finally {
+      setPdfBusy(false);
     }
   }
 
@@ -251,9 +256,9 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
         <div className="mt-10">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="section-title">Résultat de l&apos;audit</h2>
-            <button type="button" className="btn-secondary" onClick={() => exportPdf(current)}>Exporter en PDF</button>
+            <button type="button" className="btn-secondary" disabled={pdfBusy} onClick={() => exportPdf(current)}>{pdfBusy ? "Préparation…" : "Exporter en PDF"}</button>
           </div>
-          {pdfError && <p role="alert" className="mb-4 text-[15px] text-danger">{pdfError}</p>}
+          {pdfError?.auditId === current.id && <p role="alert" className="mb-4 text-[15px] text-danger">{pdfError.text}</p>}
           {actionError?.auditId === current.id && <p role="alert" className="mb-4 text-[15px] text-danger">{actionError.text}</p>}
           <AuditReport data={current.report_data} addedActions={added} pendingActions={pending} onAddAction={addAction} />
         </div>

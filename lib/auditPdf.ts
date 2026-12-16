@@ -23,10 +23,18 @@ const ROW_ALT: [number, number, number] = [245, 245, 247];
 const MARGIN = 20;
 const PRIORITY: Record<string, string> = { eleve: "Priorité élevée", modere: "Priorité modérée", faible: "Priorité faible" };
 
+/** Date locale (comme à l'écran) d'un horodatage ISO, au format YYYY-MM-DD. */
+export function localDay(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const clean = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "");
 
 export function auditFileName(brandName: string, network: string | null | undefined, createdAt: string): string {
-  return `Audit_${clean(brandName) || "Marque"}${network ? `_${clean(network)}` : ""}_${createdAt.slice(0, 10)}.pdf`;
+  return `Audit_${clean(brandName) || "Marque"}${network ? `_${clean(network)}` : ""}_${localDay(createdAt)}.pdf`;
 }
 
 /** PDF remis au client : score, résumé, points forts, points d'amélioration et, pour une grille, les notes par critère. */
@@ -49,7 +57,7 @@ export function buildAuditPdf({ brandName, createdAt, data, exportDate, watermar
   doc.setFont("helvetica", "bold").setFontSize(11);
   doc.text(`AUDIT${r.network ? ` ${r.network.toUpperCase()}` : ""}`, pageW - MARGIN, MARGIN + 2 + oy, { align: "right" });
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(...MUTED);
-  doc.text(`Audit du ${dateLabel(createdAt.slice(0, 10))} · exporté le ${dateLabel(today)}`, pageW - MARGIN, MARGIN + 8 + oy, { align: "right" });
+  doc.text(`Audit du ${dateLabel(localDay(createdAt))} · exporté le ${dateLabel(today)}`, pageW - MARGIN, MARGIN + 8 + oy, { align: "right" });
   doc.setDrawColor(...ACCENT).setLineWidth(0.6);
   doc.line(MARGIN, MARGIN + 12 + oy, pageW - MARGIN, MARGIN + 12 + oy);
 
