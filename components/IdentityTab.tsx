@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, Check, Compass, Heart, Megaphone, Plus, ShieldCheck, Sparkles, Target, Users, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { CHANNELS, GOALS, type Questionnaire } from "@/lib/ai/schemas";
@@ -13,8 +13,9 @@ import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import PageHeader from "./PageHeader";
 import ExtendIdentity from "./ExtendIdentity";
-import { FOUNDATION_FIELDS, parseFoundations, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
+import { FOUNDATION_FIELDS, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
 import { notifyProgress } from "@/lib/progressEvents";
+import { addValue, cleanAnswers, draftSaver, GOAL_LABELS, isBlankFoundations, readFoundations, initialAnswers, saveDraft, saveManualIdentity, validateQuestionnaire, type Answers } from "@/lib/identityManual";
 
 type Segment = { name: string; description: string; need: string; barriers?: string; channels?: string; language?: string; best_time?: string };
 type Color = { color: string; usage: string };
@@ -28,12 +29,6 @@ export type Identity = {
   questionnaire: Questionnaire | null;
 };
 
-const GOAL_LABELS: Record<(typeof GOALS)[number], string> = {
-  notoriete: "Notoriété",
-  conversion: "Conversion",
-  fidelisation: "Fidélisation",
-  recrutement: "Recrutement",
-};
 
 function Group({ n, Icon, title, hint, children }: { n: number; Icon: typeof Building2; title: string; hint: string; children: React.ReactNode }) {
   return (
@@ -63,7 +58,7 @@ export default function IdentityTab({
   /** Rapports KPI de la marque : servent à calculer l'avancement des objectifs mesurés. */
   kpiReports?: KpiPoint[];
 }) {
-  const supabase = createClient();
+  const [supabase] = useState(createClient);
   const ai = useAiAvailable();
   const [identity, setIdentity] = useState<Identity | null>(initial?.positioning ? initial : null);
   const [save, setSave] = useState<SaveState>("idle");
@@ -72,47 +67,47 @@ export default function IdentityTab({
   const [formError, setFormError] = useState<string | null>(null);
 
   // Questionnaire
-  const prev = initial?.questionnaire;
-  const [q, setQ] = useState({
-    brand_name: prev?.brand_name ?? brandName,
-    sector: prev?.sector ?? sector,
-    offer: prev?.offer ?? "",
-    segments: prev?.segments ?? [""],
-    problem: prev?.problem ?? "",
-    differentiation: prev?.differentiation ?? "",
-    personality: prev?.personality ?? ["", "", ""],
-    goal: (prev?.goal ?? "notoriete") as Questionnaire["goal"],
-    channels: prev?.channels ?? [] as string[],
-    avoid: prev?.avoid ?? "",
-  });
+  const [q, setQ] = useState<Answers>(() => initialAnswers(initial?.questionnaire, brandName, sector));
   const [custom, setCustom] = useState(false);
+
+  // Brouillon : les réponses sont gardées pendant la saisie, avec ou sans IA.
+  const typed = useRef(false);
+  const busy = useRef(false);
+  const [saver] = useState(() => draftSaver((a) => saveDraft(supabase, brandId, a), setSave));
+  useEffect(() => {
+    if (!typed.current || identity || loading) return saver.cancel();
+    saver.schedule(q);
+  }, [q, identity, loading, saver]);
+  useEffect(() => () => saver.cancel(), [saver]);
 
   async function generate() {
     setFormError(null);
     setError(null);
-    const payload = {
-      ...q,
-      segments: q.segments.map((s) => s.trim()).filter(Boolean),
-      personality: q.personality.map((s) => s.trim()),
-      avoid: q.avoid.trim(),
-    };
-    if (!payload.offer.trim() || !payload.problem.trim() || !payload.differentiation.trim() || payload.segments.length === 0) {
-      setFormError("Complétez les questions 3 à 6 (au moins un public visé).");
-      return;
-    }
-    if (payload.personality.some((w) => !w)) {
-      setFormError("Indiquez trois mots décrivant la personnalité de la marque.");
-      return;
-    }
-    if (payload.channels.length === 0) {
-      setFormError("Choisissez au moins un canal.");
-      return;
-    }
+    const invalid = validateQuestionnaire(q);
+    if (invalid) return setFormError(invalid);
+    saver.cancel();
+    const payload = cleanAnswers(q);
     setLoading(true);
     const res = await callGenerate({ type: "identity", brand_profile_id: brandId, questionnaire: payload });
     setLoading(false);
     if (!res.ok) return setError(res.error);
     setIdentity({ ...(res.data as Omit<Identity, "questionnaire">), questionnaire: payload as Questionnaire });
+  }
+
+  async function setupManually() {
+    if (busy.current) return;
+    busy.current = true;
+    setFormError(null);
+    setError(null);
+    saver.cancel();
+    setSave("saving");
+    const res = await saveManualIdentity(supabase, brandId, q);
+    busy.current = false;
+    if (res === "error") { setSave("error"); return setFormError("L'identité n'a pas pu être enregistrée. Vos réponses sont toujours là : réessayez."); }
+    if (typeof res === "string") { setSave("idle"); return setFormError(res); }
+    setSave("saved");
+    setIdentity({ ...res, visual_palette: null, foundations: null, visual_guide: null, questionnaire: res.questionnaire as Questionnaire });
+    notifyProgress();
   }
 
   async function persist(patch: Partial<Identity>) {
@@ -127,7 +122,7 @@ export default function IdentityTab({
   }
 
   if (!identity) {
-    const set = <K extends keyof typeof q>(k: K, v: (typeof q)[K]) => setQ((s) => ({ ...s, [k]: v }));
+    const set = <K extends keyof Answers>(k: K, v: Answers[K]) => { typed.current = true; setQ((s) => ({ ...s, [k]: v })); };
     if (loading) {
       return (
         <section>
@@ -147,7 +142,7 @@ export default function IdentityTab({
 
     return (
       <section className="rise">
-        <PageHeader tab="identity" />
+        <PageHeader tab="identity"><SaveIndicator state={save} /></PageHeader>
         <div className="space-y-6">
           <Group n={1} Icon={Building2} title="Votre marque" hint="Les bases : qui vous êtes et ce que vous proposez.">
             <div className="grid gap-5 sm:grid-cols-2">
@@ -220,9 +215,12 @@ export default function IdentityTab({
         {error && <GenerateError message={error} onRetry={generate} />}
         <div className="sticky bottom-4 z-10 mt-8">
           <div className="glass-float flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4 shadow-pop">
-            <p className="flex items-center gap-2 text-[14px] text-ink-secondary"><ShieldCheck size={17} className="text-success" />Vos réponses restent privées et servent uniquement à générer votre identité.</p>
-            <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer mon identité de marque</button>
-            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vos piliers, votre ligne éditoriale et votre calendrier se remplissent à la main, sans elle. " />}
+            <p className="flex items-center gap-2 text-[14px] text-ink-secondary"><ShieldCheck size={17} className="text-success" />Vos réponses restent privées et sont gardées pendant la saisie.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="btn-secondary" onClick={setupManually} disabled={loading}><Check size={18} />Mettre en place mon identité</button>
+              <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer avec l&apos;IA</button>
+            </div>
+            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Cliquez sur « Mettre en place mon identité » : vos réponses sont placées dans la fiche, sans IA." />}
           </div>
         </div>
       </section>
@@ -230,8 +228,8 @@ export default function IdentityTab({
   }
 
   const segments = identity.target_segments ?? [];
-  const foundations = parseFoundations(identity.foundations);
-  const saveFoundations = (patch: Partial<Foundations>) => persist({ foundations: { ...(foundations as Foundations), ...patch } });
+  const foundations = readFoundations(identity.foundations);
+  const saveFoundations = (patch: Partial<Foundations>) => persist({ foundations: { ...foundations, ...patch } });
   const objectives = normalizeObjectives(identity.marketing_objectives);
   const saveObjectives = (next: Objective[]) => persist({ marketing_objectives: normalizeObjectives(next) });
 
@@ -259,11 +257,10 @@ export default function IdentityTab({
             </div>
           </div>
         </article>
-        {foundations ? (
-          <article className="card-flat lg:col-span-2">
+        <article className="card-flat lg:col-span-2">
             <div className="flex items-center gap-3"><span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Compass size={19} strokeWidth={1.8} /></span><h2 className="section-title">Mission, vision et valeurs</h2></div>
             <div className="mt-3 grid gap-x-10 gap-y-5 lg:grid-cols-2">
-              {FOUNDATION_FIELDS.filter((f) => f.key === "mission" || foundations[f.key]).map((f) => (
+              {FOUNDATION_FIELDS.map((f) => (
                 <div key={f.key}>
                   <h3 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-secondary">{f.label}</h3>
                   <EditableText multiline label={f.label} className="text-[16px] leading-relaxed" placeholder={f.hint} value={foundations[f.key]} onSave={(v) => saveFoundations({ [f.key]: v })} />
@@ -279,12 +276,13 @@ export default function IdentityTab({
                     </li>
                   ))}
                 </ul>
+                {foundations.values.length < 6 && (<button type="button" className="btn-ghost mt-2 !px-3 text-accent" onClick={() => saveFoundations(addValue(foundations))}><Plus size={16} />Ajouter une valeur</button>)}
               </div>
             </div>
+            {isBlankFoundations(foundations) && ai && (
+              <div className="mt-6"><ExtendIdentity brandId={brandId} what="Vous pouvez écrire ces éléments vous-même ci-dessus, ou laisser l'IA proposer mission, vision, valeurs, promesse, slogan, message clé et la charte graphique." onDone={(d: IdentityExtendOutput) => { setIdentity({ ...identity, foundations: d.foundations, visual_guide: d.visual_guide }); notifyProgress(); }} /></div>
+            )}
           </article>
-        ) : (
-          <div className="lg:col-span-2"><ExtendIdentity brandId={brandId} what="Mission, vision, valeurs, promesse, slogan, message clé, et la charte graphique (typographie, logo, visuels) sont ajoutés." onDone={(d: IdentityExtendOutput) => { setIdentity({ ...identity, foundations: d.foundations, visual_guide: d.visual_guide }); notifyProgress(); }} /></div>
-        )}
         <article id="cibles" className="card-flat scroll-mt-6">
           <div className="flex items-center gap-3"><span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Users size={19} strokeWidth={1.8} /></span><h2 className="section-title">Cibles prioritaires</h2></div>
           <div className="mt-3 space-y-4">
@@ -310,12 +308,12 @@ export default function IdentityTab({
       </div>
       <div className="mt-8 flex items-center gap-4">
         <button type="button" className="btn-secondary" disabled={loading} onClick={() => {
-          if (window.confirm("Regénérer l'identité remplacera le contenu actuel, y compris vos modifications. Continuer ?")) {
+          if (window.confirm("Revenir au questionnaire : la fiche actuelle, y compris vos modifications, sera remplacée quand vous validerez à nouveau. Continuer ?")) {
             setQ((s) => ({ ...s, ...(identity.questionnaire ?? {}) }));
             setIdentity(null);
           }
         }}>
-          Regénérer l&apos;identité
+          Refaire à partir du questionnaire
         </button>
       </div>
     </section>

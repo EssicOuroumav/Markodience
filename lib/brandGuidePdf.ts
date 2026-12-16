@@ -101,12 +101,12 @@ export function buildBrandGuidePdf({ brandName, color, identity, pillars = [], t
     title("Identité de marque");
     if (identity?.positioning) { label("Positionnement"); para(identity.positioning); }
     if (foundations) {
-      label("Mission"); para(foundations.mission);
-      label("Vision"); para(foundations.vision);
+      if (foundations.mission) { label("Mission"); para(foundations.mission); }
+      if (foundations.vision) { label("Vision"); para(foundations.vision); }
       if (foundations.promise) { label("Promesse"); para(foundations.promise); }
       if (foundations.slogan) { label("Slogan"); para(foundations.slogan, { bold: true, size: 12 }); }
       if (foundations.key_message) { label("Message clé"); para(foundations.key_message); }
-      label("Valeurs");
+      if (foundations.values.length) label("Valeurs");
       foundations.values.forEach((v) => para(`${v.name}${v.description ? " : " + v.description : ""}`, { indent: 3 }));
     }
     y += 4;
