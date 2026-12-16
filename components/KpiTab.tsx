@@ -7,6 +7,7 @@ import { EMPTY_KPI, dateLabel, deadlineFor, deadlineState, kpiData, monthLabel, 
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
 import type { Indicator } from "@/lib/objectives";
+import { REPORT_SAVED_EVENT } from "@/lib/kpiMonthReport";
 
 export type KpiReport = { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null };
 
@@ -22,7 +23,7 @@ const toForm = (raw: unknown): KpiData => {
 };
 const num = (v: string) => (v === "" ? 0 : Math.max(0, Math.floor(Number(v)) || 0));
 
-export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadlineDay: initialDay, initial, watermark, customIndicators = [], footer, lead, embedded = false }: Props & { lead?: React.ReactNode; embedded?: boolean }) {
+export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadlineDay: initialDay, initial, watermark, customIndicators = [], footer, lead, embedded = false, historyOnly = false }: Props & { lead?: React.ReactNode; embedded?: boolean; historyOnly?: boolean }) {
   const supabase = createClient();
   const months = recentMonths(new Date());
   const [reports, setReports] = useState<KpiReport[]>(initial);
@@ -34,6 +35,15 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onSaved = (e: Event) => {
+      const rep = (e as CustomEvent<KpiReport>).detail;
+      if (rep?.month) setReports((rs) => [rep, ...rs.filter((r) => r.month !== rep.month)]);
+    };
+    window.addEventListener(REPORT_SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(REPORT_SAVED_EVENT, onSaved);
+  }, []);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setMenu(false);
@@ -107,6 +117,33 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
         placeholder="0" onChange={(e) => onChange(num(e.target.value))} />
     </div>
   );
+
+  const history = (
+      <div className={historyOnly ? "" : "mt-12"}>
+        {!historyOnly && <h2 className="section-title">Historique des rapports</h2>}
+        {reports.length === 0 ? (
+          <p className="mt-3 text-ink-secondary">Aucun rapport soumis pour l&apos;instant.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {[...reports].sort((a, b) => b.month.localeCompare(a.month)).map((r) => {
+              const onTime = r.submitted_at && r.deadline ? wasOnTime(r.submitted_at, r.deadline) : true;
+              return (
+                <li key={r.id} className="card flex flex-wrap items-center gap-3">
+                  <button type="button" className="min-w-0 flex-1 text-left" disabled={historyOnly} onClick={() => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`Voir le rapport de ${monthLabel(r.month)}`}>
+                    <span className="block text-[17px] font-medium">{monthLabel(r.month)}</span>
+                    <span className="caption">{r.submitted_at ? `Soumis le ${dateLabel(r.submitted_at)}` : "Non soumis"}</span>
+                  </button>
+                  <span className={`rounded-pill px-3 py-1 text-[13px] font-medium ${onTime ? "bg-success/20" : "bg-danger/20"}`}>{onTime ? "À temps" : "En retard"}</span>
+                  <button type="button" className="btn-secondary" aria-label={`Exporter ${monthLabel(r.month)} en PDF`} onClick={() => exportPdf(r.month, r.data)}>PDF</button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+  );
+
+  if (historyOnly) return <section>{history}</section>;
 
   const controls = (
     <>
@@ -201,28 +238,7 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
         <span>du mois suivant la période couverte.</span>
       </div>
 
-      <div className="mt-12">
-        <h2 className="section-title">Historique des rapports</h2>
-        {reports.length === 0 ? (
-          <p className="mt-3 text-ink-secondary">Aucun rapport soumis pour l&apos;instant.</p>
-        ) : (
-          <ul className="mt-4 space-y-3">
-            {[...reports].sort((a, b) => b.month.localeCompare(a.month)).map((r) => {
-              const onTime = r.submitted_at && r.deadline ? wasOnTime(r.submitted_at, r.deadline) : true;
-              return (
-                <li key={r.id} className="card flex flex-wrap items-center gap-3">
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`Voir le rapport de ${monthLabel(r.month)}`}>
-                    <span className="block text-[17px] font-medium">{monthLabel(r.month)}</span>
-                    <span className="caption">{r.submitted_at ? `Soumis le ${dateLabel(r.submitted_at)}` : "Non soumis"}</span>
-                  </button>
-                  <span className={`rounded-pill px-3 py-1 text-[13px] font-medium ${onTime ? "bg-success/20" : "bg-danger/20"}`}>{onTime ? "À temps" : "En retard"}</span>
-                  <button type="button" className="btn-secondary" aria-label={`Exporter ${monthLabel(r.month)} en PDF`} onClick={() => exportPdf(r.month, r.data)}>PDF</button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      {history}
     </section>
   );
 }
