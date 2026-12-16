@@ -3,13 +3,14 @@
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { monthLabel, monthStart } from "@/lib/kpi";
+import { monthLabel } from "@/lib/kpi";
 import { CAUSE_PREFIX, causeOf, monthTrend, trendText } from "@/lib/kpiTrend";
 import {
   ACTION_STATUSES, ACTION_STATUS_LABEL, KPI_DIRECTIONS, KPI_DIRECTION_LABEL, KPI_PERIODS, KPI_PERIOD_LABEL, KPI_STATE_LABEL, STATE_CLS,
   formatValue, kpiState, parseNumber, progress, type ActionStatus, type KpiDirection, type KpiPeriod,
 } from "@/lib/performance";
 import EditableText from "./EditableText";
+import MonthReport from "./MonthReport";
 import GenerateError from "./GenerateError";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -18,11 +19,10 @@ export type KpiValue = { id: string; definition_id: string; month: string; value
 export type KpiAction = { id: string; definition_id: string | null; title: string; owner: string; due_date: string | null; status: ActionStatus; created_at: string };
 
 const DEF_COLS = "id, name, unit, direction, baseline, target, period, source, frequency, alert_threshold, owner, corrective_action";
-const VAL_COLS = "id, definition_id, month, value";
 const ACT_COLS = "id, definition_id, title, owner, due_date, status, created_at";
 const EMPTY = { name: "", unit: "", direction: "hausse" as KpiDirection, baseline: "", target: "", period: "mensuel" as KpiPeriod, source: "", frequency: "", alert_threshold: "", owner: "", corrective_action: "" };
 
-export default function PerformanceTab({ brandId, initialDefs, initialValues, initialActions, planIndicators }: { brandId: string; initialDefs: KpiDefinition[]; initialValues: KpiValue[]; initialActions: KpiAction[]; planIndicators: string[] }) {
+export default function PerformanceTab({ brandId, initialDefs, initialValues, initialActions, planIndicators, reports = [], deadlineDay = 5 }: { brandId: string; initialDefs: KpiDefinition[]; initialValues: KpiValue[]; initialActions: KpiAction[]; planIndicators: string[]; reports?: { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null }[]; deadlineDay?: number }) {
   const supabase = createClient();
   const [defs, setDefs] = useState(initialDefs);
   const [values, setValues] = useState(initialValues);
@@ -31,8 +31,6 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const month = monthStart(new Date());
 
   const series = (id: string) => values.filter((v) => v.definition_id === id).sort((a, b) => a.month.localeCompare(b.month));
   const latest = (id: string) => series(id).at(-1) ?? null;
@@ -105,18 +103,6 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
     setSave("saved");
   }
 
-  async function recordValue(id: string) {
-    const n = parseNumber(drafts[id] ?? "");
-    if (n === undefined || n === null) return setError("Saisissez un nombre pour enregistrer la valeur du mois.");
-    setError(null);
-    setSave("saving");
-    const { data, error: err } = await supabase.from("kpi_values").upsert({ definition_id: id, brand_profile_id: brandId, month, value: n }, { onConflict: "definition_id,month" }).select(VAL_COLS).single();
-    if (err || !data) { setSave("error"); return setError("La valeur n'a pas pu être enregistrée."); }
-    setValues((vs) => [...vs.filter((v) => !(v.definition_id === id && v.month === month)), data as KpiValue]);
-    setDrafts((d) => ({ ...d, [id]: "" }));
-    setSave("saved");
-  }
-
   async function addAction(title: string, definition_id: string | null, owner = "", status: ActionStatus = "a_faire"): Promise<boolean> {
     if (!title.trim()) return false;
     setSave("saving");
@@ -150,6 +136,9 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
   );
 
   return (
+    <>
+    <MonthReport brandId={brandId} defs={defs} values={values} reports={reports} deadlineDay={deadlineDay}
+      onSaved={(vs) => setValues((cur) => [...cur.filter((v) => !vs.some((n) => n.definition_id === v.definition_id && n.month === v.month)), ...vs])} />
     <section className="mb-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -219,9 +208,6 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
                 <div className="md:col-span-2"><p className="caption">Action corrective prévue</p><EditableText label={`Action corrective de ${d.name}`} value={d.corrective_action} onSave={(v) => patchDef(d.id, { corrective_action: v.slice(0, 600) })} placeholder="À définir" className="text-[14px]" multiline /></div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t hairline pt-3">
-                <label className="caption" htmlFor={`v-${d.id}`}>Valeur de {monthLabel(month)}</label>
-                <input id={`v-${d.id}`} className="input !w-32 !py-1.5" inputMode="decimal" value={drafts[d.id] ?? ""} onChange={(e) => setDrafts({ ...drafts, [d.id]: e.target.value })} onKeyDown={(e) => e.key === "Enter" && recordValue(d.id)} />
-                <button type="button" className="btn-secondary !py-1.5" onClick={() => recordValue(d.id)}>Enregistrer</button>
                 {state === "alerte" && d.corrective_action && !actions.some((a) => a.definition_id === d.id && a.status !== "fait") && (
                   <button type="button" className="btn-secondary !py-1.5 text-danger" onClick={() => addAction(d.corrective_action.slice(0, 200), d.id, d.owner)}><AlertTriangle size={15} />Lancer l&apos;action corrective</button>
                 )}
@@ -266,5 +252,6 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
         )}
       </div>
     </section>
+    </>
   );
 }
