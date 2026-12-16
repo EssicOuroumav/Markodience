@@ -36,20 +36,20 @@ export function kpiReportContent(defs: Def[], values: Val[], actions: Act[], mon
 
 type Db = { from(table: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** Lit indicateurs, valeurs et actions d'une marque ; null si la lecture échoue (le PDF garde alors l'ancien tableau). */
+/**
+ * Lit indicateurs, valeurs et actions ouvertes d'une marque. null seulement si la marque n'a aucun indicateur (ancien tableau).
+ * Une lecture qui échoue lève une erreur : on ne remet jamais au client un PDF incomplet sans le dire.
+ */
 export async function loadKpiReportContent(db: Db, brandId: string, month: string): Promise<ReportContent | null> {
-  try {
     const [d, v, a] = await Promise.all([
       db.from("kpi_definitions").select("id, name, unit, baseline, target, alert_threshold, direction").eq("brand_profile_id", brandId).order("position"),
       db.from("kpi_values").select("definition_id, month, value").eq("brand_profile_id", brandId).in("month", [prevMonth(month), month]),
-      db.from("kpi_actions").select("definition_id, title, owner, due_date, status").eq("brand_profile_id", brandId).order("created_at", { ascending: false }).limit(150),
+      db.from("kpi_actions").select("definition_id, title, owner, due_date, status").eq("brand_profile_id", brandId).neq("status", "fait").order("created_at", { ascending: false }).limit(150),
     ]);
-    if (d.error || v.error || a.error || !d.data?.length) return null;
+    if (d.error || v.error || a.error) throw new Error("Lecture des indicateurs impossible");
+    if (!d.data?.length) return null;
     const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
     const defs = (d.data as Def[]).map((x) => ({ ...x, baseline: num(x.baseline), target: num(x.target), alert_threshold: num(x.alert_threshold) }));
-    const vals = (v.data as Val[]).map((x) => ({ ...x, value: Number(x.value) }));
+    const vals = ((v.data ?? []) as Val[]).map((x) => ({ ...x, value: Number(x.value) }));
     return kpiReportContent(defs, vals, (a.data ?? []) as Act[], month);
-  } catch {
-    return null;
-  }
 }

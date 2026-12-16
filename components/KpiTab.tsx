@@ -105,9 +105,14 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
   }
 
   async function exportPdf(m: string, raw: unknown) {
-    const [{ buildKpiPdf, kpiFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/kpiPdf"), import("@/lib/pdfLogo")]);
-    const [logo, content] = await Promise.all([loadLogoForPdf(logoUrl), import("@/lib/kpiReportContent").then(({ loadKpiReportContent }) => loadKpiReportContent(supabase, brandId, m))]);
-    buildKpiPdf({ brandName, month: m, data: toForm(raw), watermark, color: brandColor, customIndicators, footer, logo, content }).save(kpiFileName(brandName, m));
+    setError(null);
+    try {
+      const [{ buildKpiPdf, kpiFileName }, { loadLogoForPdf }, { loadKpiReportContent }] = await Promise.all([import("@/lib/kpiPdf"), import("@/lib/pdfLogo"), import("@/lib/kpiReportContent")]);
+      const [logo, content] = await Promise.all([loadLogoForPdf(logoUrl), loadKpiReportContent(supabase, brandId, m)]);
+      buildKpiPdf({ brandName, month: m, data: toForm(raw), watermark, color: brandColor, customIndicators, footer, logo, content }).save(kpiFileName(brandName, m));
+    } catch {
+      setError("Le PDF n'a pas pu être préparé (indicateurs illisibles pour l'instant). Réessayez.");
+    }
   }
 
   const field = (id: string, label: string, value: number, onChange: (n: number) => void) => (
@@ -143,7 +148,7 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
       </div>
   );
 
-  if (historyOnly) return <section>{history}</section>;
+  if (historyOnly) return <section>{error && <p role="alert" className="mb-3 text-[15px] text-danger">{error}</p>}{history}</section>;
 
   const controls = (
     <>
