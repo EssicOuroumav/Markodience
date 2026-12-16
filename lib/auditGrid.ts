@@ -4,15 +4,29 @@ import type { Db } from "./manualEntry";
 
 /** Grille d'audit à la main : 8 critères notés de 0 à 5, score sur 100, même format que l'audit par IA. */
 export const AUDIT_CRITERIA = [
-  { id: "profil", label: "Profil et logo", hint: "Photo de profil nette, logo lisible, nom cohérent avec la marque." },
-  { id: "presentation", label: "Présentation", hint: "La bio dit en une phrase qui vous êtes, pour qui et où." },
-  { id: "cta", label: "Appel à l'action", hint: "Un lien ou un moyen de contact clair (WhatsApp, site, commande)." },
-  { id: "regularite", label: "Régularité", hint: "Des publications chaque semaine, sans long silence." },
-  { id: "visuel", label: "Qualité visuelle", hint: "Images nettes, couleurs de la marque, mise en page soignée." },
-  { id: "ton", label: "Cohérence avec le ton", hint: "Les textes parlent comme la marque, partout pareil." },
-  { id: "reponses", label: "Réponses aux messages", hint: "Commentaires et messages reçoivent une réponse rapide." },
-  { id: "avis", label: "Preuves et avis", hint: "Témoignages, avis clients, résultats montrés." },
+  { id: "profil", label: "Profil et logo", hint: "Photo de profil nette, logo lisible, nom cohérent avec la marque.",
+    scale: { 0: "Pas de photo de profil, ou une image floue sans rapport avec la marque.", 3: "Logo présent mais coupé ou peu lisible en petit, ou nom différent de la marque.", 5: "Logo net et lisible même en petit, couverture soignée, nom identique partout." } },
+  { id: "presentation", label: "Présentation", hint: "La bio dit en une phrase qui vous êtes, pour qui et où.",
+    scale: { 0: "Bio vide, ou qui ne dit pas ce que fait la marque.", 3: "La bio dit ce que fait la marque, mais pas pour qui ni où.", 5: "En une phrase : ce que fait la marque, pour qui, où, et comment la joindre." } },
+  { id: "cta", label: "Appel à l'action", hint: "Un lien ou un moyen de contact clair (WhatsApp, site, commande).",
+    scale: { 0: "Aucun lien, aucun numéro, aucun bouton de contact.", 3: "Un moyen de contact existe mais il est caché, ou le lien ne marche pas.", 5: "Bouton ou lien visible tout de suite (WhatsApp, site, commande), qui fonctionne." } },
+  { id: "regularite", label: "Régularité", hint: "Des publications chaque semaine, sans long silence.",
+    scale: { 0: "Rien de publié depuis plus d'un mois.", 3: "Environ une publication par semaine, avec quelques trous.", 5: "Trois publications ou plus par semaine, sans trou sur les deux derniers mois." } },
+  { id: "visuel", label: "Qualité visuelle", hint: "Images nettes, couleurs de la marque, mise en page soignée.",
+    scale: { 0: "Images floues ou pixelisées, aucune couleur de la marque.", 3: "Images correctes, mais styles et couleurs différents d'une publication à l'autre.", 5: "Images nettes, couleurs et police de la marque sur presque chaque publication." } },
+  { id: "ton", label: "Cohérence avec le ton", hint: "Les textes parlent comme la marque, partout pareil.",
+    scale: { 0: "Textes absents, copiés ou pleins de fautes, sans voix reconnaissable.", 3: "Le ton est juste dans la moitié des textes environ, il change souvent.", 5: "On reconnaît la marque à sa façon d'écrire, dans chaque texte, sans fautes." } },
+  { id: "reponses", label: "Réponses aux messages", hint: "Commentaires et messages reçoivent une réponse rapide.",
+    scale: { 0: "Commentaires et questions restés sans réponse.", 3: "Une partie des messages reçoit une réponse, souvent après plus d'un jour.", 5: "Presque tous les commentaires et messages ont une réponse dans la journée." } },
+  { id: "avis", label: "Preuves et avis", hint: "Témoignages, avis clients, résultats montrés.",
+    scale: { 0: "Aucun avis, témoignage ni résultat montré.", 3: "Quelques avis ou témoignages, anciens ou difficiles à trouver.", 5: "Avis, témoignages ou résultats récents, mis en avant régulièrement." } },
 ] as const;
+
+/** Texte au survol d'une note : le repère exact pour 0, 3 et 5, sinon les repères qui l'entourent. */
+export function noteHint(c: { scale: { 0: string; 3: string; 5: string } }, n: number): string {
+  if (n === 0 || n === 3 || n === 5) return `${n} : ${c.scale[n]}`;
+  return n < 3 ? `${n} : entre 0 et 3` : `${n} : entre 3 et 5`;
+}
 
 export type GridNotes = Record<string, number>;
 
