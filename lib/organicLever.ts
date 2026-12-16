@@ -6,6 +6,12 @@ export const FREQ_LABEL: Record<Frequency, string> = { once: "Une fois", daily: 
 /** Indicateurs du rapport mensuel qu'un levier peut viser (lien indicatif, aucun calcul d'effet). */
 export const KPI_CHOICES = ["Portée", "Engagement", "Nouveaux abonnés", "Publications faites"] as const;
 
+/** Choix de « Indicateur visé » : les indicateurs de la marque (« Mes indicateurs »), sinon les 4 de base. */
+export function kpiOptions(names: string[]): string[] {
+  const clean = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
+  return clean.length ? clean : [...KPI_CHOICES];
+}
+
 /** Champs ajoutés facultatifs : un levier ancien (titre, pourquoi, action) reste valable. */
 export type Lever = { title: string; why: string; action: string; network?: string; frequency?: Frequency; due?: string; kpi?: string; last_done?: string };
 export type FullLever = Required<Omit<Lever, "last_done">> & { last_done?: string };

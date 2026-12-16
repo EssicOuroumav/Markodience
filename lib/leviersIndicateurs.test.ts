@@ -7,7 +7,11 @@ import OrganicTab from "../components/OrganicTab";
 import { kpiOptions } from "./organicLever";
 
 const lever = (kpi: string) => ({ title: "Live", why: "Créer du lien", action: "Un live par mois", network: "", frequency: "monthly" as const, due: "", kpi });
-const options = (html: string) => [...html.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => m[2]).filter((t) => !/réseaux|Une fois|Chaque|^(Facebook|Instagram|TikTok|LinkedIn|WhatsApp|YouTube|X)/.test(t));
+const options = (html: string) => {
+  const part = html.slice(html.indexOf("Indicateur visé"));
+  const select = part.slice(0, part.indexOf("</select>"));
+  return [...select.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => m[2]);
+};
 
 describe("indicateur visé : les indicateurs de la marque", () => {
   it("propose Aucun, les indicateurs enregistrés, puis Autre", () => {

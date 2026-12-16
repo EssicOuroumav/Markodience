@@ -9,11 +9,12 @@ import { createClient } from "@/lib/supabase/client";
 import { addLever, moveLever, removeLever, saveOrganic, updateLever, type Lever } from "@/lib/strategyEdit";
 import PageHeader from "./PageHeader";
 import { CHANNELS } from "@/lib/ai/schemas";
-import { changeFrequency, doneCount, FREQ_LABEL, FREQUENCIES, isLate, isLeverDone, KPI_CHOICES, todayIso, toggleLever, type Frequency } from "@/lib/organicLever";
+import { changeFrequency, doneCount, FREQ_LABEL, FREQUENCIES, isLate, isLeverDone, kpiOptions, todayIso, toggleLever, type Frequency } from "@/lib/organicLever";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 /** Stratégie organique : des leviers sans budget publicitaire, modifiables à la main, chacun avec une action à cocher une fois faite. */
-export default function OrganicTab({ brandId, levers: initial, initialDone }: { brandId: string; levers: Lever[]; initialDone: number[] }) {
+export default function OrganicTab({ brandId, levers: initial, initialDone, kpiNames = [] }: { brandId: string; levers: Lever[]; initialDone: number[]; kpiNames?: string[] }) {
+  const choices = kpiOptions(kpiNames);
   const [levers, setLevers] = useState<Lever[]>(initial);
   const [done, setDone] = useState<number[]>(initialDone);
   const [save, setSave] = useState<SaveState>("idle");
@@ -131,16 +132,16 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
                           </label>
                         )}
                         <label className="text-[13px] text-ink-secondary">Indicateur visé
-                          <select className="input mt-1 !py-1.5 text-[14px]" value={otherKpi.includes(i) || (l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi)) ? "__autre" : (l.kpi ?? "")} onChange={(e) => {
+                          <select className="input mt-1 !py-1.5 text-[14px]" value={otherKpi.includes(i) || (l.kpi && !choices.includes(l.kpi)) ? "__autre" : (l.kpi ?? "")} onChange={(e) => {
                             if (e.target.value === "__autre") return setOtherKpi((o) => [...o, i]);
                             setOtherKpi((o) => o.filter((x) => x !== i));
                             edit(i, { kpi: e.target.value });
                           }}>
                             <option value="">Aucun</option>
-                            {KPI_CHOICES.map((k) => <option key={k} value={k}>{k}</option>)}
+                            {choices.map((k) => <option key={k} value={k}>{k}</option>)}
                             <option value="__autre">Autre (à écrire)</option>
                           </select>
-                          {(otherKpi.includes(i) || (l.kpi && !(KPI_CHOICES as readonly string[]).includes(l.kpi))) && (
+                          {(otherKpi.includes(i) || (l.kpi && !choices.includes(l.kpi))) && (
                             <input aria-label={`Indicateur visé, levier ${i + 1}`} className="input mt-1 !py-1.5 text-[14px]" maxLength={80} placeholder="Ex. : Contacts WhatsApp" value={l.kpi ?? ""} onFocus={() => setOtherKpi((o) => (o.includes(i) ? o : [...o, i]))} onChange={(e) => local(i, { kpi: e.target.value })} onBlur={(e) => edit(i, { kpi: e.target.value.trim() })} />
                           )}
                         </label>
