@@ -1,4 +1,5 @@
 import type { Questionnaire } from "./ai/schemas";
+import { parseFoundations, type Foundations } from "./identity";
 
 /** Réponses du questionnaire Ma marque telles que saisies (champs éventuellement vides). */
 export type Answers = {
@@ -109,4 +110,21 @@ export async function saveManualIdentity(client: UpsertClient, brandId: string, 
   // Comme la génération par IA, la fiche remplace l'ancienne entièrement : pas de palette ni de fondations d'une fiche précédente.
   const { error } = await client.from("brand_identity").upsert({ brand_profile_id: brandId, ...identity, visual_palette: null, foundations: null, visual_guide: null }, { onConflict: "brand_profile_id" });
   return error ? "error" : identity;
+}
+
+const MAX_VALUES = 6;
+
+/** Lecture tolérante des fondations, y compris en cours d'écriture à la main (mission vide, aucune valeur). */
+export function readFoundations(v: unknown): Foundations {
+  return parseFoundations(v) ?? { mission: "", vision: "", values: [], promise: "", slogan: "", key_message: "" };
+}
+
+/** Rien n'a encore été écrit : l'IA peut compléter sans rien effacer. */
+export function isBlankFoundations(f: Foundations): boolean {
+  return f.values.length === 0 && [f.mission, f.vision, f.promise, f.slogan, f.key_message].every((s) => !s.trim());
+}
+
+/** Ajoute une valeur à nommer (six au plus). */
+export function addValue(f: Foundations): Foundations {
+  return f.values.length >= MAX_VALUES ? f : { ...f, values: [...f.values, { name: "Nouvelle valeur", description: "" }] };
 }

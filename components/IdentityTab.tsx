@@ -13,9 +13,9 @@ import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import PageHeader from "./PageHeader";
 import ExtendIdentity from "./ExtendIdentity";
-import { FOUNDATION_FIELDS, parseFoundations, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
+import { FOUNDATION_FIELDS, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
 import { notifyProgress } from "@/lib/progressEvents";
-import { cleanAnswers, draftSaver, GOAL_LABELS, initialAnswers, saveDraft, saveManualIdentity, validateQuestionnaire, type Answers } from "@/lib/identityManual";
+import { addValue, cleanAnswers, draftSaver, GOAL_LABELS, isBlankFoundations, readFoundations, initialAnswers, saveDraft, saveManualIdentity, validateQuestionnaire, type Answers } from "@/lib/identityManual";
 
 type Segment = { name: string; description: string; need: string; barriers?: string; channels?: string; language?: string; best_time?: string };
 type Color = { color: string; usage: string };
@@ -220,7 +220,7 @@ export default function IdentityTab({
               <button type="button" className="btn-secondary" onClick={setupManually} disabled={loading}><Check size={18} />Mettre en place mon identité</button>
               <button type="button" className="btn-primary" onClick={generate} disabled={loading || !ai} title={ai ? undefined : AI_OFF_TITLE}><Sparkles size={18} />Générer avec l&apos;IA</button>
             </div>
-            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Vos piliers, votre ligne éditoriale et votre calendrier se remplissent à la main, sans elle. " />}
+            {!ai && <NoAiNotice what="La génération automatique de l'identité n'est pas disponible pour le moment." manual="Cliquez sur « Mettre en place mon identité » : vos réponses sont placées dans la fiche, sans IA." />}
           </div>
         </div>
       </section>
@@ -228,8 +228,8 @@ export default function IdentityTab({
   }
 
   const segments = identity.target_segments ?? [];
-  const foundations = parseFoundations(identity.foundations);
-  const saveFoundations = (patch: Partial<Foundations>) => persist({ foundations: { ...(foundations as Foundations), ...patch } });
+  const foundations = readFoundations(identity.foundations);
+  const saveFoundations = (patch: Partial<Foundations>) => persist({ foundations: { ...foundations, ...patch } });
   const objectives = normalizeObjectives(identity.marketing_objectives);
   const saveObjectives = (next: Objective[]) => persist({ marketing_objectives: normalizeObjectives(next) });
 
@@ -257,11 +257,10 @@ export default function IdentityTab({
             </div>
           </div>
         </article>
-        {foundations ? (
-          <article className="card-flat lg:col-span-2">
+        <article className="card-flat lg:col-span-2">
             <div className="flex items-center gap-3"><span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Compass size={19} strokeWidth={1.8} /></span><h2 className="section-title">Mission, vision et valeurs</h2></div>
             <div className="mt-3 grid gap-x-10 gap-y-5 lg:grid-cols-2">
-              {FOUNDATION_FIELDS.filter((f) => f.key === "mission" || foundations[f.key]).map((f) => (
+              {FOUNDATION_FIELDS.map((f) => (
                 <div key={f.key}>
                   <h3 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-secondary">{f.label}</h3>
                   <EditableText multiline label={f.label} className="text-[16px] leading-relaxed" placeholder={f.hint} value={foundations[f.key]} onSave={(v) => saveFoundations({ [f.key]: v })} />
@@ -277,12 +276,13 @@ export default function IdentityTab({
                     </li>
                   ))}
                 </ul>
+                {foundations.values.length < 6 && (<button type="button" className="btn-ghost mt-2 !px-3 text-accent" onClick={() => saveFoundations(addValue(foundations))}><Plus size={16} />Ajouter une valeur</button>)}
               </div>
             </div>
+            {isBlankFoundations(foundations) && ai && (
+              <div className="mt-6"><ExtendIdentity brandId={brandId} what="Vous pouvez écrire ces éléments vous-même ci-dessus, ou laisser l'IA proposer mission, vision, valeurs, promesse, slogan, message clé et la charte graphique." onDone={(d: IdentityExtendOutput) => { setIdentity({ ...identity, foundations: d.foundations, visual_guide: d.visual_guide }); notifyProgress(); }} /></div>
+            )}
           </article>
-        ) : (
-          <div className="lg:col-span-2"><ExtendIdentity brandId={brandId} what="Mission, vision, valeurs, promesse, slogan, message clé, et la charte graphique (typographie, logo, visuels) sont ajoutés." onDone={(d: IdentityExtendOutput) => { setIdentity({ ...identity, foundations: d.foundations, visual_guide: d.visual_guide }); notifyProgress(); }} /></div>
-        )}
         <article id="cibles" className="card-flat scroll-mt-6">
           <div className="flex items-center gap-3"><span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Users size={19} strokeWidth={1.8} /></span><h2 className="section-title">Cibles prioritaires</h2></div>
           <div className="mt-3 space-y-4">
