@@ -52,7 +52,9 @@ function periodKey(freq: Frequency, iso: string): string {
 export function isLeverDone(l: Lever, index: number, done: number[], today: string): boolean {
   const freq = l.frequency ?? "once";
   if (freq === "once") return done.includes(index);
-  return !!l.last_done && periodKey(freq, l.last_done) === periodKey(freq, today);
+  // Date du jour pas encore lue (premier affichage) : rien n'est compté comme fait pour la période.
+  if (!today || !l.last_done) return false;
+  return periodKey(freq, l.last_done) === periodKey(freq, today);
 }
 
 /** Coche ou décoche une action ; une action répétée garde la date où elle a été faite. */
@@ -79,4 +81,13 @@ export function doneCount(levers: Lever[], done: number[], today: string): numbe
 /** Action ponctuelle non faite dont l'échéance est passée. */
 export function isLate(l: Lever, index: number, done: number[], today: string): boolean {
   return (l.frequency ?? "once") === "once" && !!l.due && l.due < today && !done.includes(index);
+}
+
+/** Change la fréquence d'un levier : l'ancienne case cochée et la date faite sont oubliées, l'échéance n'est gardée que pour « Une fois ». */
+export function changeFrequency<T extends Lever>(levers: T[], done: number[], index: number, frequency: Frequency): { levers: T[]; done: number[] } {
+  const l = levers[index];
+  if (!l || (l.frequency ?? "once") === frequency) return { levers, done };
+  const next: T = { ...l, frequency, due: frequency === "once" ? l.due ?? "" : "" };
+  delete next.last_done;
+  return { levers: levers.map((x, i) => (i === index ? next : x)), done: done.filter((d) => d !== index) };
 }

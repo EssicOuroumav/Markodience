@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { doneCount, doneLabel, isLate, isLeverDone, toggleLever } from "./organicLever";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import LeverStatus from "../components/LeverStatus";
+import { changeFrequency, doneCount, doneLabel, isLate, isLeverDone, toggleLever } from "./organicLever";
 import { moveLever, removeLever } from "./strategyEdit";
 
 const base = { title: "T", why: "", action: "A", network: "", due: "", kpi: "" };
@@ -22,6 +25,10 @@ describe("actions répétées, une case par période", () => {
     const m = toggleLever([{ ...base, frequency: "monthly" as const }], [], 0, "2027-01-31").levers[0];
     expect(isLeverDone(m, 0, [], "2027-01-02")).toBe(true);
     expect(isLeverDone(m, 0, [], "2027-02-01")).toBe(false);
+  });
+
+  it("avant que la date du jour soit lue, aucune erreur et rien de compté", () => {
+    expect(isLeverDone({ ...weekly, last_done: "2027-01-04" }, 0, [], "")).toBe(false);
   });
 
   it("décocher pendant la période remet l'action à faire", () => {
@@ -58,11 +65,28 @@ describe("actions ponctuelles", () => {
     expect(isLate({ ...late, due: "" }, 0, [], "2027-01-04")).toBe(false);
   });
 
+  it("changer la fréquence oublie l'ancienne case et la date faite", () => {
+    const one = { ...base, frequency: "once" as const, due: "2027-01-10" };
+    const r = changeFrequency([one], [0], 0, "weekly");
+    expect(r.done).toEqual([]);
+    expect(r.levers[0]).toMatchObject({ frequency: "weekly", due: "" });
+    const back = changeFrequency([{ ...weekly, last_done: "2027-01-04" }], [], 0, "once");
+    expect(back.levers[0].last_done).toBeUndefined();
+  });
+
+  it("affichage : libellé selon la fréquence, pastille seulement en retard", () => {
+    const html = (ok: boolean, late: boolean, frequency: "once" | "weekly") => renderToStaticMarkup(createElement(LeverStatus, { ok, late, frequency }));
+    expect(html(true, false, "weekly")).toContain("Fait cette semaine");
+    expect(html(true, false, "weekly")).toContain('aria-pressed="true"');
+    expect(html(false, true, "once")).toContain("En retard");
+    expect(html(false, false, "once")).not.toContain("En retard");
+  });
+
   it("l'écran utilise ces règles", () => {
     const src = readFileSync(join(process.cwd(), "components/OrganicTab.tsx"), "utf8");
     expect(src).toMatch(/toggleLever\(/);
-    expect(src).toMatch(/doneLabel\(/);
+    expect(src).toMatch(/<LeverStatus ok=\{ok\} late=\{late\}/);
+    expect(src).toMatch(/setToday\(todayIso\(\)\)/);
     expect(src).toMatch(/doneCount\(/);
-    expect(src).toContain("En retard");
   });
 });
