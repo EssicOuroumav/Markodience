@@ -7,9 +7,24 @@ export const FREQ_LABEL: Record<Frequency, string> = { once: "Une fois", daily: 
 export const KPI_CHOICES = ["Portée", "Engagement", "Nouveaux abonnés", "Publications faites"] as const;
 
 /** Choix de « Indicateur visé » : les indicateurs de la marque (« Mes indicateurs »), sinon les 4 de base. */
-export function kpiOptions(names: string[]): string[] {
-  const clean = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
+export function kpiOptions(names: string[] | null, leverKpis: string[] = []): string[] {
+  const uniq = (xs: string[]) => [...new Set(xs.map((n) => n.trim()).filter(Boolean))];
+  // Lecture impossible : les 4 de base plus les indicateurs déjà visés, pour qu'aucun levier ne bascule à tort sur « Autre ».
+  if (names === null) return uniq([...KPI_CHOICES, ...leverKpis]);
+  const clean = uniq(names);
   return clean.length ? clean : [...KPI_CHOICES];
+}
+
+type Db = { from(table: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** Noms des indicateurs de la marque, dans l'ordre ; null si la lecture échoue. */
+export async function loadKpiNames(db: Db, brandId: string): Promise<string[] | null> {
+  try {
+    const { data, error } = await db.from("kpi_definitions").select("name").eq("brand_profile_id", brandId).order("position");
+    return error || !data ? null : (data as { name: string }[]).map((k) => k.name);
+  } catch {
+    return null;
+  }
 }
 
 /** Champs ajoutés facultatifs : un levier ancien (titre, pourquoi, action) reste valable. */

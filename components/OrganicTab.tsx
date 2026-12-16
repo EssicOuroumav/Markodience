@@ -13,8 +13,8 @@ import { changeFrequency, doneCount, FREQ_LABEL, FREQUENCIES, isLate, isLeverDon
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 /** Stratégie organique : des leviers sans budget publicitaire, modifiables à la main, chacun avec une action à cocher une fois faite. */
-export default function OrganicTab({ brandId, levers: initial, initialDone, kpiNames = [] }: { brandId: string; levers: Lever[]; initialDone: number[]; kpiNames?: string[] }) {
-  const choices = kpiOptions(kpiNames);
+export default function OrganicTab({ brandId, levers: initial, initialDone, kpiNames = [] }: { brandId: string; levers: Lever[]; initialDone: number[]; kpiNames?: string[] | null }) {
+  const choices = kpiOptions(kpiNames, initial.map((l) => l.kpi ?? ""));
   const [levers, setLevers] = useState<Lever[]>(initial);
   const [done, setDone] = useState<number[]>(initialDone);
   const [save, setSave] = useState<SaveState>("idle");

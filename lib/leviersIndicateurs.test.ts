@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import OrganicTab from "../components/OrganicTab";
-import { kpiOptions } from "./organicLever";
+import { kpiOptions, loadKpiNames } from "./organicLever";
 
 const lever = (kpi: string) => ({ title: "Live", why: "Créer du lien", action: "Un live par mois", network: "", frequency: "monthly" as const, due: "", kpi });
 const options = (html: string) => {
@@ -30,9 +30,25 @@ describe("indicateur visé : les indicateurs de la marque", () => {
     expect(html).toContain('value="Ancien indicateur"');
   });
 
-  it("la page lit les indicateurs de la marque", () => {
+  it("la page lit les indicateurs de la marque, dans l'ordre", async () => {
+    const seen: string[] = [];
+    const db = (res: { data: unknown; error: unknown }) => ({ from: (t: string) => {
+      const c: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "order"]) c[m] = (...a: unknown[]) => { seen.push(`${t}.${m}(${a.join(",")})`); return c; };
+      c.then = (f: (v: unknown) => unknown) => Promise.resolve(res).then(f);
+      return c;
+    } });
+    expect(await loadKpiNames(db({ data: [{ name: "Portée" }, { name: "Dons reçus" }], error: null }) as never, "b1")).toEqual(["Portée", "Dons reçus"]);
+    expect(seen).toEqual(["kpi_definitions.select(name)", "kpi_definitions.eq(brand_profile_id,b1)", "kpi_definitions.order(position)"]);
     const page = readFileSync(join(process.cwd(), "app/dashboard/organic/page.tsx"), "utf8");
-    expect(page).toMatch(/from\("kpi_definitions"\)\.select\("name"\)/);
-    expect(page).toMatch(/kpiNames=/);
+    expect(page).toMatch(/loadKpiNames\(supabase, active\.id\)[\s\S]*kpiNames=\{kpiNames\}/);
+  });
+
+  it("lecture impossible : les 4 de base et l'indicateur déjà visé restent proposés, sans basculer sur Autre", async () => {
+    const broken = { from: () => ({ select: () => ({ eq: () => ({ order: async () => ({ data: null, error: { message: "panne" } }) }) }) }) };
+    expect(await loadKpiNames(broken as never, "b1")).toBeNull();
+    const html = renderToStaticMarkup(createElement(OrganicTab, { brandId: "b", levers: [lever("Dons reçus")], initialDone: [], kpiNames: null }));
+    expect(options(html)).toEqual(["Aucun", "Portée", "Engagement", "Nouveaux abonnés", "Publications faites", "Dons reçus", "Autre (à écrire)"]);
+    expect(html).toMatch(/<option value="Dons reçus" selected="">/);
   });
 });
