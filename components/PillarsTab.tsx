@@ -13,6 +13,8 @@ import EmptyState from "./EmptyState";
 import GenerateError from "./GenerateError";
 import { clampPct, createPillar } from "@/lib/manualEntry";
 import PageHeader from "./PageHeader";
+import PdfExportButton from "./PdfExportButton";
+import { buildPillarsPdf, type ExportOpts } from "@/lib/planPdf";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 export type Pillar = {
@@ -20,10 +22,13 @@ export type Pillar = {
   objective: string | null; persona_ids: string[] | null; subthemes: string[] | null; cta: string | null; kpi: string | null; rationale: string | null; status: "hypothese" | "valide" | null;
 };
 const COLUMNS = "id, name, description, examples, pct, role, objective, persona_ids, subthemes, cta, kpi, rationale, status";
+const fileBrand = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "") || "Marque";
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const SEGMENT = ["bg-accent", "bg-accent-light", "bg-success", "bg-warning", "bg-ink/70", "bg-black/25", "bg-accent/50"];
 
-export default function PillarsTab({ brandId, initial, objectives, personas, diagnostic: initialDiag, ideaCounts: initialCounts }: {
+export default function PillarsTab({ brandId, initial, objectives, personas, diagnostic: initialDiag, ideaCounts: initialCounts, brandName = "", exportOpts }: {
+  brandName?: string;
+  exportOpts: ExportOpts;
   brandId: string; initial: Pillar[]; objectives: string[]; personas: { id: string; name: string }[]; diagnostic: Diagnostic | null; ideaCounts: Record<string, { total: number; kept: number }>;
 }) {
   const supabase = createClient();
@@ -37,6 +42,19 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
   const [error, setError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [pctNote, setPctNote] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  async function exportPdf(build: () => { save(name: string): void }, name: string) {
+    setPdfBusy(true);
+    setError(null);
+    try {
+      build().save(name);
+    } catch {
+      setError("Le PDF n'a pas pu être créé. Réessayez.");
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
   const total = pillars.reduce((n, p) => n + (p.pct ?? 0), 0);
 
   async function reload() {
@@ -103,7 +121,11 @@ export default function PillarsTab({ brandId, initial, objectives, personas, dia
   const th = "px-3 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-secondary";
   return (
     <section className="rise space-y-6">
-      <PageHeader tab="pillars"><SaveIndicator state={save} /></PageHeader>
+      <PageHeader tab="pillars">
+        <SaveIndicator state={save} />
+        <PdfExportButton busy={pdfBusy} emptyReason={pillars.length ? null : "Ajoutez d'abord un pilier."}
+          onExport={() => void exportPdf(() => buildPillarsPdf({ brandName, ...exportOpts, pillars }), `Piliers_${fileBrand(brandName)}.pdf`)} />
+      </PageHeader>
 
       {error && <GenerateError message={error} onRetry={() => setError(null)} />}
       {pctNote && <p role="status" className="caption text-warning">{pctNote}</p>}
