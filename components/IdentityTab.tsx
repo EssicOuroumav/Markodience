@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, Check, Compass, Heart, Megaphone, Plus, ShieldCheck, Sparkles, Target, Users, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { CHANNELS, GOALS, type Questionnaire } from "@/lib/ai/schemas";
@@ -15,6 +15,7 @@ import PageHeader from "./PageHeader";
 import ExtendIdentity from "./ExtendIdentity";
 import { FOUNDATION_FIELDS, parseFoundations, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
 import { notifyProgress } from "@/lib/progressEvents";
+import { cleanAnswers, draftSaver, initialAnswers, saveDraft, validateQuestionnaire, type Answers } from "@/lib/identityManual";
 
 type Segment = { name: string; description: string; need: string; barriers?: string; channels?: string; language?: string; best_time?: string };
 type Color = { color: string; usage: string };
@@ -63,7 +64,7 @@ export default function IdentityTab({
   /** Rapports KPI de la marque : servent à calculer l'avancement des objectifs mesurés. */
   kpiReports?: KpiPoint[];
 }) {
-  const supabase = createClient();
+  const [supabase] = useState(createClient);
   const ai = useAiAvailable();
   const [identity, setIdentity] = useState<Identity | null>(initial?.positioning ? initial : null);
   const [save, setSave] = useState<SaveState>("idle");
@@ -72,42 +73,25 @@ export default function IdentityTab({
   const [formError, setFormError] = useState<string | null>(null);
 
   // Questionnaire
-  const prev = initial?.questionnaire;
-  const [q, setQ] = useState({
-    brand_name: prev?.brand_name ?? brandName,
-    sector: prev?.sector ?? sector,
-    offer: prev?.offer ?? "",
-    segments: prev?.segments ?? [""],
-    problem: prev?.problem ?? "",
-    differentiation: prev?.differentiation ?? "",
-    personality: prev?.personality ?? ["", "", ""],
-    goal: (prev?.goal ?? "notoriete") as Questionnaire["goal"],
-    channels: prev?.channels ?? [] as string[],
-    avoid: prev?.avoid ?? "",
-  });
+  const [q, setQ] = useState<Answers>(() => initialAnswers(initial?.questionnaire, brandName, sector));
   const [custom, setCustom] = useState(false);
+
+  // Brouillon : les réponses sont gardées pendant la saisie, avec ou sans IA.
+  const typed = useRef(false);
+  const [saver] = useState(() => draftSaver((a) => saveDraft(supabase, brandId, a), setSave));
+  useEffect(() => {
+    if (!typed.current || identity || loading) return saver.cancel();
+    saver.schedule(q);
+  }, [q, identity, loading, saver]);
+  useEffect(() => () => saver.cancel(), [saver]);
 
   async function generate() {
     setFormError(null);
     setError(null);
-    const payload = {
-      ...q,
-      segments: q.segments.map((s) => s.trim()).filter(Boolean),
-      personality: q.personality.map((s) => s.trim()),
-      avoid: q.avoid.trim(),
-    };
-    if (!payload.offer.trim() || !payload.problem.trim() || !payload.differentiation.trim() || payload.segments.length === 0) {
-      setFormError("Complétez les questions 3 à 6 (au moins un public visé).");
-      return;
-    }
-    if (payload.personality.some((w) => !w)) {
-      setFormError("Indiquez trois mots décrivant la personnalité de la marque.");
-      return;
-    }
-    if (payload.channels.length === 0) {
-      setFormError("Choisissez au moins un canal.");
-      return;
-    }
+    const invalid = validateQuestionnaire(q);
+    if (invalid) return setFormError(invalid);
+    saver.cancel();
+    const payload = cleanAnswers(q);
     setLoading(true);
     const res = await callGenerate({ type: "identity", brand_profile_id: brandId, questionnaire: payload });
     setLoading(false);
@@ -127,7 +111,7 @@ export default function IdentityTab({
   }
 
   if (!identity) {
-    const set = <K extends keyof typeof q>(k: K, v: (typeof q)[K]) => setQ((s) => ({ ...s, [k]: v }));
+    const set = <K extends keyof Answers>(k: K, v: Answers[K]) => { typed.current = true; setQ((s) => ({ ...s, [k]: v })); };
     if (loading) {
       return (
         <section>
@@ -147,7 +131,7 @@ export default function IdentityTab({
 
     return (
       <section className="rise">
-        <PageHeader tab="identity" />
+        <PageHeader tab="identity"><SaveIndicator state={save} /></PageHeader>
         <div className="space-y-6">
           <Group n={1} Icon={Building2} title="Votre marque" hint="Les bases : qui vous êtes et ce que vous proposez.">
             <div className="grid gap-5 sm:grid-cols-2">
