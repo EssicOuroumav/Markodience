@@ -9,17 +9,27 @@ import { auditScoreParts, auditSeries } from "@/lib/auditTrend";
 import { kpiRead } from "@/lib/plan/schemas";
 import { PLANS } from "@/lib/plans";
 import { customIndicators, normalizeObjectives } from "@/lib/objectives";
+import { syncIndicators } from "@/lib/kpiUnify";
 
 export default async function KpiPage() {
   const { supabase, user, active, plan } = await getDashboardContext();
   const locked = lockedView(plan, "kpi");
   if (locked) return locked;
+  // Indicateurs de base et reprise des anciens rapports (sans effet si la migration n'est pas encore appliquée).
+  const { data: oldReports } = await supabase.from("kpi_reports").select("month, data").eq("brand_profile_id", active.id);
+  const { data: ident } = await supabase.from("brand_identity").select("marketing_objectives").eq("brand_profile_id", active.id).maybeSingle();
+  await syncIndicators(supabase, active.id, oldReports ?? [], customIndicators(normalizeObjectives(ident?.marketing_objectives)));
+  const DEF_SELECT = "id, name, unit, direction, baseline, target, period, source, frequency, alert_threshold, owner, corrective_action";
+  const loadDefs = async () => {
+    const withMetric = await supabase.from("kpi_definitions").select(`${DEF_SELECT}, metric`).eq("brand_profile_id", active.id).order("position");
+    return withMetric.error ? supabase.from("kpi_definitions").select(DEF_SELECT).eq("brand_profile_id", active.id).order("position") : withMetric;
+  };
   const [{ data: reports }, { data: brand }, { data: identity }, { data: strategy }, { data: defs }, { data: vals }, { data: acts }, { data: audits }] = await Promise.all([
     supabase.from("kpi_reports").select("id, month, data, submitted_at, deadline").eq("brand_profile_id", active.id).order("month", { ascending: false }),
     supabase.from("brand_profiles").select("kpi_deadline_day").eq("id", active.id).single(),
     supabase.from("brand_identity").select("marketing_objectives").eq("brand_profile_id", active.id).maybeSingle(),
     supabase.from("brand_strategy").select("kpi_plan").eq("brand_profile_id", active.id).maybeSingle(),
-    supabase.from("kpi_definitions").select("id, name, unit, direction, baseline, target, period, source, frequency, alert_threshold, owner, corrective_action").eq("brand_profile_id", active.id).order("position"),
+    loadDefs(),
     supabase.from("kpi_values").select("id, definition_id, month, value").eq("brand_profile_id", active.id).order("month", { ascending: false }).limit(1500),
     supabase.from("kpi_actions").select("id, definition_id, title, owner, due_date, status, created_at").eq("brand_profile_id", active.id).order("created_at", { ascending: false }).limit(150),
     supabase.from("audits").select("id, created_at, report_data").eq("brand_profile_id", active.id).order("created_at", { ascending: false }).limit(200),
@@ -35,12 +45,13 @@ export default async function KpiPage() {
           <span key={a.network} className={a.tone === "down" ? "text-danger" : a.tone === "up" ? "text-success" : ""}>{i > 0 && " · "}{a.text}</span>
         ))}
       </p>
-      <PerformanceTab key={`perf-${active.id}`} brandId={active.id} initialDefs={(defs as KpiDefinition[]) ?? []} initialValues={((vals ?? []) as KpiValue[]).map((v) => ({ ...v, value: Number(v.value) }))} initialActions={(acts as KpiAction[]) ?? []} planIndicators={planned.success ? planned.data.rows.map((r) => r.indicator) : []} />
+      <PerformanceTab key={`perf-${active.id}`} brandId={active.id} initialDefs={(defs as KpiDefinition[]) ?? []} initialValues={((vals ?? []) as KpiValue[]).map((v) => ({ ...v, value: Number(v.value) }))} initialActions={(acts as KpiAction[]) ?? []} planIndicators={planned.success ? planned.data.rows.map((r) => r.indicator) : []} reports={(reports as KpiReport[]) ?? []} deadlineDay={brand?.kpi_deadline_day ?? 5} />
       <details className="mt-8">
-        <summary className="cursor-pointer text-[16px] font-semibold">Rapports mensuels (consultation et export PDF)</summary>
+        <summary className="cursor-pointer text-[16px] font-semibold">Rapports envoyés (export PDF)</summary>
         <div className="mt-4">
           <KpiTab
             embedded
+            historyOnly
             key={active.id}
             brandId={active.id}
             brandName={active.name}

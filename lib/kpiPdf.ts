@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { dateLabel, formatNumber, monthLabel, type KpiData } from "./kpi";
 import { accentFrom } from "./theme";
+import type { ReportContent } from "./kpiReportContent";
 
 export type KpiPdfInput = {
   brandName: string;
@@ -14,6 +15,7 @@ export type KpiPdfInput = {
   customIndicators?: { key: string; label: string; unit: string }[]; // indicateurs personnalisés des objectifs
   footer?: string; // nom au pied de page (marque blanche : nom de l'agence, vide = rien)
   logo?: string | null; // logo en image (adresse data: PNG ou JPEG), en haut à gauche de la première page
+  content?: ReportContent | null; // tous les indicateurs et les actions en cours ; absent : ancien tableau des 4 chiffres
 };
 
 const INK: [number, number, number] = [29, 29, 31];
@@ -28,7 +30,7 @@ export function kpiFileName(brandName: string, month: string): string {
   return `KPI_${clean(brandName) || "Marque"}_${clean(mois)}${annee}.pdf`;
 }
 
-export function buildKpiPdf({ brandName, month, data, exportDate, watermark = false, color, customIndicators = [], footer = "Markodience", logo }: KpiPdfInput): jsPDF {
+export function buildKpiPdf({ brandName, month, data, exportDate, watermark = false, color, customIndicators = [], footer = "Markodience", logo, content }: KpiPdfInput): jsPDF {
   const ACCENT = accentFrom(color).map(Math.round) as [number, number, number];
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
@@ -51,19 +53,17 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
   autoTable(doc, {
     startY: MARGIN + 18 + oy,
     margin: { left: MARGIN, right: MARGIN, bottom: 25 },
-    head: [["Indicateur", "Valeur"]],
-    body: [
+    ...(content && content.rows.length ? fullTable(content) : { head: [["Indicateur", "Valeur"]], body: [
       ["Portée totale", formatNumber(data.reach)],
       ["Engagement total (likes + commentaires + partages)", formatNumber(data.engagement)],
       ["Nouveaux abonnés", formatNumber(data.new_followers)],
       ["Publications réalisées / planifiées", `${formatNumber(data.posts_done)} / ${formatNumber(data.posts_planned)}`],
       ...customIndicators.map((c): [string, string] => [c.unit ? `${c.label} (${c.unit})` : c.label, formatNumber(data.custom?.[c.key] ?? 0)]),
-    ],
+    ], columnStyles: { 1: { halign: "right" as const, fontStyle: "bold" as const } } }),
     styles: { font: "helvetica", fontSize: 10, textColor: INK, cellPadding: 3 },
     headStyles: { fillColor: ACCENT, textColor: 255, fontStyle: "bold" },
     bodyStyles: { fillColor: [255, 255, 255] },
     alternateRowStyles: { fillColor: ROW_ALT },
-    columnStyles: { 1: { halign: "right", fontStyle: "bold" } },
   });
 
   let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
@@ -79,6 +79,21 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
     doc.text(lines, MARGIN, y + 6);
     y += 6 + lines.length * 5 + 8;
   };
+  if (content?.actions.length) {
+    if (y > pageH - 60) { doc.addPage(); y = MARGIN; }
+    doc.setFont("helvetica", "bold").setFontSize(11).setTextColor(...INK);
+    doc.text("Actions correctives en cours", MARGIN, y);
+    autoTable(doc, {
+      startY: y + 3,
+      margin: { left: MARGIN, right: MARGIN, bottom: 25 },
+      head: [["Action", "Responsable", "Échéance"]],
+      body: content.actions.map((a) => [a.title, a.owner || "—", a.due || "—"]),
+      styles: { font: "helvetica", fontSize: 10, textColor: INK, cellPadding: 3 },
+      headStyles: { fillColor: ACCENT, textColor: 255, fontStyle: "bold" },
+      alternateRowStyles: { fillColor: ROW_ALT },
+    });
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+  }
   section("Meilleur contenu du mois", data.best_content);
   section("Observations", data.notes);
 
@@ -98,4 +113,11 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
     }
   }
   return doc;
+}
+
+/** Tableau complet : colonnes Objectif / Progression et État seulement si au moins un indicateur en a. */
+function fullTable(c: ReportContent) {
+  const head = ["Indicateur", "Valeur", "Évolution", ...(c.hasTargets ? ["Objectif", "Progression"] : []), ...(c.hasAlerts ? ["État"] : [])];
+  const body = c.rows.map((r) => [r.name, r.value, r.evolution, ...(c.hasTargets ? [r.target, r.progress] : []), ...(c.hasAlerts ? [r.alert ? "Alerte" : ""] : [])]);
+  return { head: [head], body, columnStyles: { 1: { halign: "right" as const, fontStyle: "bold" as const }, 2: { halign: "right" as const } } };
 }
