@@ -29,7 +29,17 @@ export type IdentityExtendOutput = z.infer<typeof identityExtendOutput>;
 /** Lecture tolérante : renvoie null si la donnée stockée n'a pas la forme attendue. */
 export function parseFoundations(v: unknown): Foundations | null {
   const r = foundationsSchema.safeParse(v);
-  return r.success ? r.data : null;
+  if (r.success) return { ...r.data, values: r.data.values.filter((x) => x.name.trim()) };
+  // Fondations écrites à la main, en cours (mission vide, aucune valeur) : lues telles quelles, null seulement si tout est vide.
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const t = (x: unknown, max: number) => (typeof x === "string" ? x.slice(0, max) : "");
+  const values = Array.isArray(o.values)
+    ? o.values.map((x) => ({ name: t((x as Record<string, unknown>)?.name, 60), description: t((x as Record<string, unknown>)?.description, 400) })).filter((x) => x.name.trim()).slice(0, 6)
+    : [];
+  const f: Foundations = { mission: t(o.mission, 600), vision: t(o.vision, 600), values, promise: t(o.promise, 400), slogan: t(o.slogan, 160), key_message: t(o.key_message, 400) };
+  const blank = values.length === 0 && [f.mission, f.vision, f.promise, f.slogan, f.key_message].every((x) => !x.trim());
+  return blank ? null : f;
 }
 export function parseVisualGuide(v: unknown): VisualGuide | null {
   const r = visualGuideSchema.safeParse(v);

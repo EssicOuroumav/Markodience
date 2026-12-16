@@ -32,6 +32,23 @@ describe("mission, vision, valeurs, promesse et slogan à la main", () => {
   });
 });
 
+describe("fondations écrites à la main, lues partout", () => {
+  it("un slogan seul ou une mission sans valeur ne sont pas ignorés par la génération et le PDF", () => {
+    expect(parseFoundations({ mission: "", slogan: "Ensemble", values: [] })?.slogan).toBe("Ensemble");
+    expect(parseFoundations({ mission: "Soigner", values: [] })?.mission).toBe("Soigner");
+    expect(parseFoundations({ mission: "", values: [] })).toBeNull();
+    expect(parseFoundations(null)).toBeNull();
+  });
+  it("une valeur vidée est retirée", () => {
+    expect(readFoundations({ mission: "Soigner", values: [{ name: " ", description: "x" }, { name: "Solidarité", description: "" }] }).values).toEqual([{ name: "Solidarité", description: "" }]);
+  });
+  it("le PDF n'affiche pas de rubrique vide", () => {
+    const pdf = readFileSync(join(process.cwd(), "lib/brandGuidePdf.ts"), "utf8");
+    expect(pdf).toContain('if (foundations.mission) { label("Mission")');
+    expect(pdf).toContain('if (foundations.values.length) label("Valeurs")');
+  });
+});
+
 describe("écran Ma marque : bloc toujours affiché", () => {
   const src = readFileSync(join(process.cwd(), "components/IdentityTab.tsx"), "utf8");
   it("les cinq textes sont toujours modifiables, avec le bouton d'ajout de valeur", () => {

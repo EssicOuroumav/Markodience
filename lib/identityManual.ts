@@ -113,17 +113,10 @@ export async function saveManualIdentity(client: UpsertClient, brandId: string, 
 }
 
 const MAX_VALUES = 6;
-const text = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** Lecture tolérante des fondations, y compris en cours d'écriture à la main (mission vide, aucune valeur). */
 export function readFoundations(v: unknown): Foundations {
-  const parsed = parseFoundations(v);
-  if (parsed) return parsed;
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  const values = Array.isArray(o.values)
-    ? o.values.map((x) => ({ name: text((x as Record<string, unknown>)?.name), description: text((x as Record<string, unknown>)?.description) })).filter((x) => x.name.trim()).slice(0, MAX_VALUES)
-    : [];
-  return { mission: text(o.mission), vision: text(o.vision), values, promise: text(o.promise), slogan: text(o.slogan), key_message: text(o.key_message) };
+  return parseFoundations(v) ?? { mission: "", vision: "", values: [], promise: "", slogan: "", key_message: "" };
 }
 
 /** Rien n'a encore été écrit : l'IA peut compléter sans rien effacer. */

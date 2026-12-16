@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFoundations, parseVisualGuide, identityExtendOutput } from "./identity";
+import { foundationsSchema, parseFoundations, parseVisualGuide, identityExtendOutput } from "./identity";
 import { mockExtend } from "./ai/mock";
 import { brandGuideFileName, buildBrandGuidePdf, pdfText } from "./brandGuidePdf";
 
@@ -8,7 +8,10 @@ describe("fondations et charte", () => {
     const m = mockExtend();
     expect(identityExtendOutput.safeParse(m).success).toBe(true);
     expect(parseFoundations(m.foundations)).not.toBeNull();
-    expect(parseFoundations({ mission: "x" })).toBeNull();
+    // La réponse de l'IA reste contrôlée strictement ; la lecture accepte des fondations écrites à la main en cours.
+    expect(foundationsSchema.safeParse({ mission: "x" }).success).toBe(false);
+    expect(parseFoundations({ mission: "x" })?.mission).toBe("x");
+    expect(parseFoundations({ mission: "" })).toBeNull();
     expect(parseVisualGuide(null)).toBeNull();
     expect(parseVisualGuide(m.visual_guide)?.logo_rules.length).toBeGreaterThan(0);
   });
