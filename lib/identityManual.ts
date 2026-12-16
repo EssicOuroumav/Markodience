@@ -80,3 +80,32 @@ export function draftSaver(save: (q: Answers) => Promise<"saved" | "error">, onS
     cancel,
   };
 }
+
+export const GOAL_LABELS: Record<Questionnaire["goal"], string> = {
+  notoriete: "Notoriété",
+  conversion: "Conversion",
+  fidelisation: "Fidélisation",
+  recrutement: "Recrutement",
+};
+
+/** Fiche Ma marque construite sans IA : les réponses sont recopiées à leur place, rien n'est inventé. */
+export function buildManualIdentity(q: Answers) {
+  const c = cleanAnswers(q);
+  const offer = c.offer.replace(/[\s.]+$/, "");
+  return {
+    positioning: `${offer}. ${c.differentiation}`,
+    target_segments: c.segments.map((s) => ({ name: s, description: s, need: c.problem })),
+    marketing_objectives: [{ text: GOAL_LABELS[c.goal] }],
+    questionnaire: c,
+  };
+}
+export type ManualIdentity = ReturnType<typeof buildManualIdentity>;
+
+/** Met en place la fiche sans IA. Rend la fiche, le message de validation à afficher, ou "error". */
+export async function saveManualIdentity(client: UpsertClient, brandId: string, q: Answers): Promise<ManualIdentity | string> {
+  const invalid = validateQuestionnaire(q);
+  if (invalid) return invalid;
+  const identity = buildManualIdentity(q);
+  const { error } = await client.from("brand_identity").upsert({ brand_profile_id: brandId, ...identity }, { onConflict: "brand_profile_id" });
+  return error ? "error" : identity;
+}
