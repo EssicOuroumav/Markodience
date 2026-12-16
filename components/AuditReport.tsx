@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Plus } from "lucide-react";
+import { actionTitle } from "@/lib/auditActions";
 import { auditOutput, type AuditOutput } from "@/lib/ai/schemas";
 import ScoreRing from "./ScoreRing";
 
@@ -9,7 +10,7 @@ const PRIORITY: Record<AuditOutput["improvements"][number]["priority"], { label:
 };
 
 /** Rendu 100 % composants React : tout le contenu généré est du texte, jamais du HTML. */
-export default function AuditReport({ data }: { data: unknown }) {
+export default function AuditReport({ data, addedActions = [], pendingActions = [], onAddAction }: { data: unknown; addedActions?: string[]; pendingActions?: string[]; onAddAction?: (title: string) => void }) {
   const parsed = auditOutput.safeParse(data);
   if (!parsed.success) {
     return <div role="alert" className="card">Ce rapport est illisible. Relancez un audit.</div>;
@@ -49,6 +50,9 @@ export default function AuditReport({ data }: { data: unknown }) {
               <span className={`inline-block rounded-pill px-3 py-1 text-[12px] font-medium ${PRIORITY[s.priority].cls}`}>{PRIORITY[s.priority].label}</span>
               <h3 className="mt-2 text-[17px]">{s.title}</h3>
               <p className="mt-1 text-[15px] text-ink-secondary">{s.description}</p>
+              {onAddAction && (addedActions.includes(actionTitle(r.network, s.title))
+                ? <p className="mt-3 flex items-center gap-1.5 text-[14px] text-success"><Check size={15} />Ajoutée aux actions</p>
+                : <button type="button" className="btn-secondary mt-3 !py-1.5 text-[14px]" disabled={pendingActions.includes(s.title)} onClick={() => onAddAction(s.title)}><Plus size={15} />Ajouter aux actions</button>)}
             </article>
           ))}
         </div>
