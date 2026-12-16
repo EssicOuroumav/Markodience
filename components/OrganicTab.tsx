@@ -3,6 +3,8 @@
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import LeverStatus from "./LeverStatus";
+import LeverBank from "./LeverBank";
+import { addFromBank } from "@/lib/organicBank";
 import { createClient } from "@/lib/supabase/client";
 import { addLever, moveLever, removeLever, saveOrganic, updateLever, type Lever } from "@/lib/strategyEdit";
 import PageHeader from "./PageHeader";
@@ -53,6 +55,14 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
     if (r.refused) return setError(r.refused);
     persist(r.levers, r.done);
   };
+  const [bank, setBank] = useState(false);
+  const addBank = (titles: string[]) => {
+    const { levers: l, done: d } = current.current;
+    const r = addFromBank(l, d, titles);
+    if (r.added > 0) persist(r.levers, r.done);
+    if (r.refused) setError(r.refused);
+    setBank(false);
+  };
   const remove = (i: number) => { if (!window.confirm("Supprimer ce levier ?")) return; setOtherKpi([]); const { levers: l, done: d } = current.current; const r = removeLever(l, d, i); persist(r.levers, r.done); };
   const move = (i: number, dir: -1 | 1) => { setOtherKpi([]); const { levers: l, done: d } = current.current; const r = moveLever(l, d, i, dir); persist(r.levers, r.done); };
   const edit = (i: number, patch: Partial<Lever>) => {
@@ -74,14 +84,19 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
     <section className="rise">
       <PageHeader tab="organic">
         <SaveIndicator state={save} />
+        <button type="button" className="btn-secondary" onClick={() => setBank(true)}>Choisir des leviers courants</button>
         <button type="button" className="btn-secondary" onClick={add}><Plus size={16} />Ajouter un levier</button>
       </PageHeader>
+      {bank && <LeverBank existing={levers.map((l) => l.title)} onAdd={addBank} onClose={() => setBank(false)} />}
       {error && <p role="alert" className="mb-4 text-[15px] text-danger">{error}</p>}
       {levers.length === 0 ? (
         <article className="card-flat">
           <h2 className="section-title">Aucun levier pour l&apos;instant</h2>
           <p className="mt-2 max-w-2xl text-[15px] text-ink-secondary">Un levier est une façon de gagner de la portée sans budget publicitaire (répondre aux commentaires, proposer une publication commune…). Ajoutez le premier à la main, ou importez un plan depuis la Ligne éditoriale.</p>
-          <button type="button" className="btn-primary mt-4" onClick={add}><Plus size={16} />Ajouter un levier</button>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" className="btn-primary" onClick={() => setBank(true)}>Choisir des leviers courants</button>
+            <button type="button" className="btn-secondary" onClick={add}><Plus size={16} />Ajouter un levier</button>
+          </div>
         </article>
       ) : (
         <>
