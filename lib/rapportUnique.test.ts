@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import MonthReport from "../components/MonthReport";
-import { buildSubmission } from "./kpiMonthReport";
+import { buildSubmission, sendMonthReport } from "./kpiMonthReport";
 
 const defs = [
   { id: "p", metric: "reach", name: "Portée", unit: "" },
@@ -32,6 +32,39 @@ describe("rapport du mois : une seule saisie", () => {
     expect(r.data.reach).toBe(900);
   });
 
+  it("un rapport déjà envoyé n'est pas remis à 0 quand on ne change que les notes", () => {
+    const r = buildSubmission({ defs: [defs[0]], inputs: {}, existing: [], postsPlanned: "", best: "", notes: "Nouveau", previous: { reach: 900, engagement: 40, new_followers: 2, posts_done: 3, posts_planned: 4, custom: { c_vieux: 7 }, best_content: "", notes: "" } });
+    if ("error" in r) throw new Error(r.error);
+    expect(r.data).toMatchObject({ reach: 900, engagement: 40, posts_planned: 4, custom: { c_vieux: 7 }, notes: "Nouveau" });
+  });
+
+  it("l'envoi écrit les valeurs du mois puis le rapport (date d'envoi, date limite, chiffres)", async () => {
+    const calls: { table: string; rows: unknown; conflict: string }[] = [];
+    const db = { from: (table: string) => ({ upsert: (rows: unknown, o: { onConflict: string }) => {
+      calls.push({ table, rows, conflict: o.onConflict });
+      const out = table === "kpi_values" ? { data: [{ id: "v", definition_id: "p", month: "2027-01-01", value: "1200" }], error: null } : { data: { id: "r", month: "2027-01-01", data: {}, submitted_at: "2027-02-01T09:00:00Z", deadline: "2027-02-05" }, error: null };
+      return { select: () => Object.assign(Promise.resolve(out), { single: async () => out }) };
+    } }) };
+    const data = { reach: 1200, engagement: 0, new_followers: 0, posts_done: 0, posts_planned: 0, custom: {}, best_content: "", notes: "" };
+    const res = await sendMonthReport(db as never, { brandId: "b", month: "2027-01-01", values: [{ definition_id: "p", value: 1200 }], data, submittedAt: "2027-02-01T09:00:00Z", deadline: "2027-02-05" });
+    expect(res.error).toBeNull();
+    expect(res.values[0].value).toBe(1200);
+    expect(calls[0]).toEqual({ table: "kpi_values", conflict: "definition_id,month", rows: [{ definition_id: "p", value: 1200, brand_profile_id: "b", month: "2027-01-01" }] });
+    expect(calls[1]).toEqual({ table: "kpi_reports", conflict: "brand_profile_id,month", rows: { brand_profile_id: "b", month: "2027-01-01", data, submitted_at: "2027-02-01T09:00:00Z", deadline: "2027-02-05" } });
+  });
+
+  it("échec d'enregistrement : un message, rien n'est perdu", async () => {
+    const fail = (t: string) => ({ from: (table: string) => ({ upsert: () => {
+      const out = table === t ? { data: null, error: { message: "panne" } } : table === "kpi_values" ? { data: [], error: null } : { data: {}, error: null };
+      return { select: () => Object.assign(Promise.resolve(out), { single: async () => out }) };
+    } }) });
+    const args = { brandId: "b", month: "2027-01-01", values: [{ definition_id: "p", value: 1 }], data: { reach: 1, engagement: 0, new_followers: 0, posts_done: 0, posts_planned: 0, custom: {}, best_content: "", notes: "" }, submittedAt: "x", deadline: "y" };
+    expect((await sendMonthReport(fail("kpi_values") as never, args)).error).toMatch(/gardés/);
+    const r2 = await sendMonthReport(fail("kpi_reports") as never, args);
+    expect(r2.report).toBeNull();
+    expect(r2.error).toMatch(/pas pu être marqué/);
+  });
+
   it("refuse une valeur négative ou qui n'est pas un nombre", () => {
     expect(buildSubmission({ defs, inputs: { p: "-3" }, existing: [], postsPlanned: "", best: "", notes: "" })).toEqual({ error: expect.stringMatching(/Portée/) });
     expect(buildSubmission({ defs, inputs: { e: "beaucoup" }, existing: [], postsPlanned: "", best: "", notes: "" })).toEqual({ error: expect.stringMatching(/Engagement/) });
@@ -39,12 +72,14 @@ describe("rapport du mois : une seule saisie", () => {
   });
 
   it("le bloc affiche un champ par indicateur, la date limite et le bouton d'envoi", () => {
-    const html = renderToStaticMarkup(createElement(MonthReport, { brandId: "b", defs, values: [], reports: [], deadlineDay: 5, onSaved: () => {} }));
+    const html = renderToStaticMarkup(createElement(MonthReport, { brandId: "b", defs, values: [], reports: [], deadlineDay: 5, onSaved: () => {}, today: "2000-01-01" }));
     expect(html).toContain("Rapport du mois");
     for (const d of defs) expect(html).toContain(d.name);
     expect(html).toContain("Publications prévues");
     expect(html).toContain("Envoyer le rapport");
-    expect(html).toMatch(/Rapport à envoyer avant le|Rapport en retard depuis le/);
+    expect(html).toMatch(/Rapport à envoyer avant le/);
+    const late = renderToStaticMarkup(createElement(MonthReport, { brandId: "b", defs, values: [], reports: [], deadlineDay: 5, onSaved: () => {}, today: "2099-01-01" }));
+    expect(late).toContain("Rapport en retard depuis le");
   });
 
   it("un rapport déjà envoyé : bannière « envoyé »", () => {

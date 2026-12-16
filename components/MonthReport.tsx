@@ -4,14 +4,14 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
 import { dateLabel, deadlineFor, deadlineState, monthLabel, recentMonths } from "@/lib/kpi";
-import { REPORT_SAVED_EVENT, buildSubmission } from "@/lib/kpiMonthReport";
+import { REPORT_SAVED_EVENT, buildSubmission, sendMonthReport } from "@/lib/kpiMonthReport";
 import { formatValue } from "@/lib/performance";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 type Def = { id: string; metric?: string | null; name: string; unit: string };
 type Value = { id: string; definition_id: string; month: string; value: number };
 type Report = { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null };
-type Props = { brandId: string; defs: Def[]; values: Value[]; reports: Report[]; deadlineDay: number; onSaved: (v: Value[]) => void };
+type Props = { brandId: string; defs: Def[]; values: Value[]; reports: Report[]; deadlineDay: number; onSaved: (v: Value[]) => void; today?: string };
 
 const todayIso = () => {
   const d = new Date();
@@ -23,7 +23,7 @@ const planned = (data: unknown) => {
   return typeof v === "number" && v > 0 ? String(v) : "";
 };
 
-export default function MonthReport({ brandId, defs, values, reports: initialReports, deadlineDay, onSaved }: Props) {
+export default function MonthReport({ brandId, defs, values, reports: initialReports, deadlineDay, onSaved, today = todayIso() }: Props) {
   const months = recentMonths(new Date());
   const [reports, setReports] = useState(initialReports);
   const [month, setMonth] = useState(months[0]);
@@ -38,7 +38,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
 
   const monthValues = values.filter((v) => v.month === month);
   const deadline = report?.deadline ?? deadlineFor(month, day);
-  const state = deadlineState(todayIso(), deadline, report?.submitted_at ?? null);
+  const state = deadlineState(today, deadline, report?.submitted_at ?? null);
 
   function pickMonth(m: string) {
     const r = reports.find((x) => x.month === m);
@@ -54,21 +54,13 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
   async function submit() {
     if (save === "saving") return;
     setError(null);
-    const built = buildSubmission({ defs, inputs, existing: monthValues, postsPlanned, best, notes });
+    const built = buildSubmission({ defs, inputs, existing: monthValues, postsPlanned, best, notes, previous: report?.data });
     if ("error" in built) return setError(built.error);
     setSave("saving");
-    const supabase = createClient();
-    let saved: Value[] = [];
-    if (built.values.length) {
-      const rows = built.values.map((v) => ({ ...v, brand_profile_id: brandId, month }));
-      const { data, error: err } = await supabase.from("kpi_values").upsert(rows, { onConflict: "definition_id,month" }).select("id, definition_id, month, value");
-      if (err || !data) { setSave("error"); return setError("Le rapport n'a pas pu être enregistré : vos chiffres sont gardés, réessayez."); }
-      saved = (data as Value[]).map((v) => ({ ...v, value: Number(v.value) }));
-    }
-    const row = { brand_profile_id: brandId, month, data: built.data, submitted_at: report?.submitted_at ?? new Date().toISOString(), deadline };
-    const { data: rep, error: err2 } = await supabase.from("kpi_reports").upsert(row, { onConflict: "brand_profile_id,month" }).select("id, month, data, submitted_at, deadline").single();
-    if (saved.length) onSaved(saved);
-    if (err2 || !rep) { setSave("error"); return setError("Les chiffres sont enregistrés, mais le rapport n'a pas pu être marqué comme envoyé. Réessayez."); }
+    const res = await sendMonthReport(createClient(), { brandId, month, values: built.values, data: built.data, submittedAt: report?.submitted_at ?? new Date().toISOString(), deadline });
+    if (res.values.length) onSaved(res.values);
+    if (res.error || !res.report) { setSave("error"); return setError(res.error); }
+    const rep = res.report;
     setReports((rs) => [rep as Report, ...rs.filter((r) => r.month !== month)]);
     setInputs({});
     setSave("saved");
