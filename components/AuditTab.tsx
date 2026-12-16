@@ -24,7 +24,9 @@ const scoreOf = (d: unknown) => (typeof (d as { score?: unknown })?.score === "n
 const summaryOf = (d: unknown) => (typeof (d as { summary?: unknown })?.summary === "string" ? (d as { summary: string }).summary : "");
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-export default function AuditTab({ brandId, initial, actionTitles = [] }: { brandId: string; initial: AuditRow[]; actionTitles?: string[] }) {
+type PdfProps = { brandName?: string; brandColor?: string | null; logoUrl?: string | null; watermark?: boolean; footer?: string };
+
+export default function AuditTab({ brandId, initial, actionTitles = [], brandName = "", brandColor, logoUrl, watermark = false, footer }: { brandId: string; initial: AuditRow[]; actionTitles?: string[] } & PdfProps) {
   const supabase = createClient();
   const ai = useAiAvailable();
   const [audits, setAudits] = useState<AuditRow[]>(initial);
@@ -43,6 +45,19 @@ export default function AuditTab({ brandId, initial, actionTitles = [] }: { bran
   const [added, setAdded] = useState<string[]>(actionTitles);
   const [actionError, setActionError] = useState<{ auditId: string; text: string } | null>(null);
   const [pending, setPending] = useState<string[]>([]);
+
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  async function exportPdf(a: AuditRow) {
+    setPdfError(null);
+    try {
+      const [{ buildAuditPdf, auditFileName }, { loadLogoForPdf }] = await Promise.all([import("@/lib/auditPdf"), import("@/lib/pdfLogo")]);
+      const logo = await loadLogoForPdf(logoUrl);
+      buildAuditPdf({ brandName, createdAt: a.created_at, data: a.report_data, watermark, color: brandColor, footer, logo }).save(auditFileName(brandName, networkOf(a.report_data), a.created_at));
+    } catch {
+      setPdfError("Le PDF n'a pas pu être préparé. Réessayez.");
+    }
+  }
 
   async function addAction(title: string) {
     if (!current || pending.includes(title)) return;
@@ -234,7 +249,11 @@ export default function AuditTab({ brandId, initial, actionTitles = [] }: { bran
 
       {current && (
         <div className="mt-10">
-          <h2 className="section-title mb-5">Résultat de l&apos;audit</h2>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="section-title">Résultat de l&apos;audit</h2>
+            <button type="button" className="btn-secondary" onClick={() => exportPdf(current)}>Exporter en PDF</button>
+          </div>
+          {pdfError && <p role="alert" className="mb-4 text-[15px] text-danger">{pdfError}</p>}
           {actionError?.auditId === current.id && <p role="alert" className="mb-4 text-[15px] text-danger">{actionError.text}</p>}
           <AuditReport data={current.report_data} addedActions={added} pendingActions={pending} onAddAction={addAction} />
         </div>
