@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { callGenerate } from "@/lib/api";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import { ACCEPTED, AUDIT_NETWORKS, MAX_FILES, MAX_TOTAL_BYTES, formatMegabytes, storageName, validateFile, validateTotal, type AuditNetwork } from "@/lib/audit";
-import { AUDIT_CRITERIA, noteHint, saveGridAudit } from "@/lib/auditGrid";
+import { criteriaFor, noteHint, saveGridAudit } from "@/lib/auditGrid";
 import { applyBaselines, baselineNotice, parseBaselines, type BaselineInputs } from "@/lib/auditBaselines";
 import { BASE_METRICS } from "@/lib/kpiUnify";
 import { actionTitle, addImprovementAction, afterDelete, deleteAudit } from "@/lib/auditActions";
@@ -259,7 +259,7 @@ export default function AuditTab({ brandId, initial, actionTitles = [], brandNam
         <summary className="cursor-pointer text-[17px] font-semibold">Grille à la main (sans IA)</summary>
         <p className="mt-2 max-w-3xl text-[15px] text-ink-secondary">Notez chaque critère de 0 (absent) à 5 (excellent) pour le réseau choisi en haut, en vous aidant des repères sous chaque critère. Le score sur 100 et les priorités d&apos;amélioration sont calculés tout de suite.</p>
         <ul className="mt-4 divide-y hairline">
-          {AUDIT_CRITERIA.map((c) => (
+          {criteriaFor(network).map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
               <span className="min-w-[220px] flex-1"><span className="block text-[15px] font-medium">{c.label}</span><span className="caption">{c.hint}</span>
                 <AuditScale scale={c.scale} />

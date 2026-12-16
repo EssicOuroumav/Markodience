@@ -52,7 +52,7 @@ export const FAQ: FaqCategory[] = [
       },
       {
         q: "Qu’est-ce que l’audit, et que puis-je y déposer ?",
-        a: "L’audit analyse vos captures d’écran ou documents PDF (jusqu’à 5 fichiers de 10 Mo) et les compare à l’identité, aux piliers et à la tonalité que vous avez définis. Vous obtenez un score sur 100, vos points forts et des priorités d’amélioration, avec un historique pour suivre votre progression.",
+        a: "L’audit analyse vos captures d’écran ou documents PDF (jusqu’à 8 fichiers de 10 Mo) et les compare à l’identité, aux piliers et à la tonalité que vous avez définis. Vous obtenez un score sur 100, vos points forts et des priorités d’amélioration, avec un historique pour suivre votre progression.",
       },
       {
         q: "Puis-je utiliser Markodience sur mon téléphone ?",
