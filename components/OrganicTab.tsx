@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { addLever, moveLever, removeLever, saveOrganic, updateLever, type Lever } from "@/lib/strategyEdit";
 import PageHeader from "./PageHeader";
 import { CHANNELS } from "@/lib/ai/schemas";
-import { FREQ_LABEL, FREQUENCIES, KPI_CHOICES, type Frequency } from "@/lib/organicLever";
+import { doneCount, doneLabel, FREQ_LABEL, FREQUENCIES, isLate, isLeverDone, KPI_CHOICES, todayIso, toggleLever, type Frequency } from "@/lib/organicLever";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
 /** Stratégie organique : des leviers sans budget publicitaire, modifiables à la main, chacun avec une action à cocher une fois faite. */
@@ -37,7 +37,8 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
     });
   }
 
-  const toggle = (i: number) => { const { levers: l, done: d } = current.current; persist(l, d.includes(i) ? d.filter((x) => x !== i) : [...d, i].sort((a, b) => a - b)); };
+  const today = todayIso();
+  const toggle = (i: number) => { const { levers: l, done: d } = current.current; const r = toggleLever(l, d, i, todayIso()); persist(r.levers, r.done); };
   const add = () => {
     const { levers: l, done: d } = current.current;
     const r = addLever(l, d, { title: "Nouveau levier", why: "", action: "À préciser" });
@@ -76,10 +77,11 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
         </article>
       ) : (
         <>
-          <p className="mb-6 text-[15px] text-ink-secondary">{done.length} action{done.length > 1 ? "s" : ""} sur {levers.length} faite{done.length > 1 ? "s" : ""}. Cochez une action quand elle est réalisée.</p>
+          <p className="mb-6 text-[15px] text-ink-secondary">{doneCount(levers, done, today)} action{doneCount(levers, done, today) > 1 ? "s" : ""} sur {levers.length} faite{doneCount(levers, done, today) > 1 ? "s" : ""}. Cochez une action quand elle est réalisée : une action répétée redevient à faire à chaque nouvelle période.</p>
           <ol className="grid gap-4 lg:grid-cols-2">
             {levers.map((l, i) => {
-              const ok = done.includes(i);
+              const ok = isLeverDone(l, i, done, today);
+              const late = isLate(l, i, done, today);
               return (
                 <li key={i} className={`card-flat transition ${ok ? "opacity-70" : ""}`}>
                   <div className="flex items-start gap-3">
@@ -123,8 +125,9 @@ export default function OrganicTab({ brandId, levers: initial, initialDone }: { 
                       <div className="flex flex-wrap items-center gap-2">
                         <button type="button" aria-pressed={ok} onClick={() => toggle(i)} className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[14px] font-medium transition ${ok ? "border-success/40 bg-success/10" : "border-black/15 bg-white hover:border-accent/40"}`}>
                           <span className={`flex h-4 w-4 items-center justify-center rounded border ${ok ? "border-success bg-success text-white" : "border-black/25 bg-white"}`}>{ok && <Check size={11} strokeWidth={3.5} />}</span>
-                          Action faite
+                          {doneLabel(l.frequency ?? "once")}
                         </button>
+                        {late && <span className="rounded-pill bg-danger/10 px-2.5 py-1 text-[13px] font-semibold text-danger">En retard</span>}
                         <button type="button" className="btn-ghost !px-2" aria-label={`Monter le levier ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp size={16} /></button>
                         <button type="button" className="btn-ghost !px-2" aria-label={`Descendre le levier ${i + 1}`} disabled={i === levers.length - 1} onClick={() => move(i, 1)}><ChevronDown size={16} /></button>
                         <button type="button" className="btn-ghost !px-2 text-danger" aria-label={`Supprimer le levier ${i + 1}`} onClick={() => remove(i)}><Trash2 size={16} /></button>

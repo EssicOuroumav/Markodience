@@ -31,3 +31,52 @@ export function normalizeLever(raw: unknown): FullLever {
   if (isDate(last)) lever.last_done = last;
   return lever;
 }
+
+/** Date du jour au format AAAA-MM-JJ, à l'heure locale. */
+export function todayIso(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Clé de la période d'une date : le jour, le lundi de la semaine, ou le mois. */
+function periodKey(freq: Frequency, iso: string): string {
+  if (freq === "monthly") return iso.slice(0, 7);
+  if (freq === "weekly") {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  }
+  return iso;
+}
+
+/** Action faite : case cochée pour une action ponctuelle, ou cochée pendant la période en cours pour une action répétée. */
+export function isLeverDone(l: Lever, index: number, done: number[], today: string): boolean {
+  const freq = l.frequency ?? "once";
+  if (freq === "once") return done.includes(index);
+  return !!l.last_done && periodKey(freq, l.last_done) === periodKey(freq, today);
+}
+
+/** Coche ou décoche une action ; une action répétée garde la date où elle a été faite. */
+export function toggleLever<T extends Lever>(levers: T[], done: number[], index: number, today: string): { levers: (T & { last_done?: string })[]; done: number[] } {
+  const l = levers[index];
+  if (!l) return { levers, done };
+  if ((l.frequency ?? "once") === "once") {
+    return { levers, done: done.includes(index) ? done.filter((x) => x !== index) : [...done, index].sort((a, b) => a - b) };
+  }
+  const next: T & { last_done?: string } = { ...l };
+  if (isLeverDone(l, index, done, today)) delete next.last_done;
+  else next.last_done = today;
+  return { levers: levers.map((x, i) => (i === index ? next : x)), done };
+}
+
+export function doneLabel(freq: Frequency): string {
+  return { once: "Action faite", daily: "Fait aujourd'hui", weekly: "Fait cette semaine", monthly: "Fait ce mois-ci" }[freq];
+}
+
+export function doneCount(levers: Lever[], done: number[], today: string): number {
+  return levers.filter((l, i) => isLeverDone(l, i, done, today)).length;
+}
+
+/** Action ponctuelle non faite dont l'échéance est passée. */
+export function isLate(l: Lever, index: number, done: number[], today: string): boolean {
+  return (l.frequency ?? "once") === "once" && !!l.due && l.due < today && !done.includes(index);
+}
