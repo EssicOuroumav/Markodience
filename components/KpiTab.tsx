@@ -157,7 +157,7 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
         ) : (
           <ul className="mt-4 space-y-3">
             {[...reports].sort((a, b) => b.month.localeCompare(a.month)).map((r) => (
-              <ReportHistoryItem key={r.id} report={r} busy={deleting !== null}
+              <ReportHistoryItem key={r.id} report={r} busy={deleting !== null} openHint={historyOnly ? undefined : "Afficher ce rapport en lecture seule"}
                 onView={historyOnly
                   ? () => window.dispatchEvent(new CustomEvent(REPORT_OPEN_EVENT, { detail: { month: r.month } }))
                   : () => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}

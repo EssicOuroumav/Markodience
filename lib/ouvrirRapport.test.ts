@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import ReportHistoryItem from "../components/ReportHistoryItem";
-import { REPORT_OPEN_EVENT, monthOptions } from "./kpiMonthReport";
+import { REPORT_OPEN_EVENT, monthAfterDelete, monthOptions, unsentInputs } from "./kpiMonthReport";
 
 const report = { id: "a", month: "2026-11-01", data: {}, submitted_at: "2026-12-18T10:00:00Z", deadline: "2026-12-05" };
 
@@ -31,5 +31,18 @@ describe("ouvrir un rapport envoyé dans « Rapport du mois »", () => {
     expect(mr).toMatch(/pickMonth\(m\)/);
     expect(mr).toContain("scrollIntoView");
     expect(mr).toContain("monthOptions(");
+  });
+
+  it("rapport ancien ouvert puis supprimé : retour au mois en cours ; mois récent : il reste sélectionné", () => {
+    const recent = ["2026-12-01", "2026-11-01"];
+    expect(monthAfterDelete("2025-03-01", "2025-03-01", recent)).toBe("2026-12-01");
+    expect(monthAfterDelete("2026-11-01", "2026-11-01", recent)).toBe("2026-11-01");
+    expect(monthAfterDelete("2026-12-01", "2025-03-01", recent)).toBe("2026-12-01");
+  });
+
+  it("chiffres saisis non envoyés : on prévient avant d'ouvrir un autre mois", () => {
+    expect(unsentInputs({ d1: "120" }, "2026-12-01", "2026-11-01")).toBe(true);
+    expect(unsentInputs({ d1: " " }, "2026-12-01", "2026-11-01")).toBe(false);
+    expect(unsentInputs({ d1: "120" }, "2026-11-01", "2026-11-01")).toBe(false);
   });
 });

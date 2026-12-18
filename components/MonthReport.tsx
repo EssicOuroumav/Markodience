@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
 import { dateLabel, deadlineFor, deadlineState, monthLabel, recentMonths } from "@/lib/kpi";
-import { REPORT_DELETED_EVENT, REPORT_OPEN_EVENT, REPORT_SAVED_EVENT, monthOptions, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_OPEN_EVENT, REPORT_SAVED_EVENT, monthAfterDelete, monthOptions, unsentInputs, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
 import { formatValue } from "@/lib/performance";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -49,6 +49,8 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
       if (!gone) return;
       setReports((rs) => afterReportDeleted({ reports: rs }, d).reports);
       if (gone === month) {
+        // Mois ancien (hors des 12 derniers) : il disparaît de la liste, on revient au mois en cours.
+        setMonth((cur) => monthAfterDelete(cur, gone, recentMonths(new Date())));
         setInputs({});
         setPostsPlanned(planned(undefined));
         setBest("");
@@ -93,6 +95,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
     const onOpen = (e: Event) => {
       const m = (e as CustomEvent<{ month: string }>).detail?.month;
       if (!m) return;
+      if (unsentInputs(inputs, month, m) && !window.confirm("Des chiffres saisis n'ont pas été envoyés : ils seront perdus. Ouvrir quand même ce rapport ?")) return;
       pickMonth(m);
       boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
