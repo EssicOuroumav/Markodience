@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import MonthReport from "../components/MonthReport";
+import { EMPTY_KPI } from "./kpi";
 import { buildSubmission, plannedSaved } from "./kpiMonthReport";
 
 const month = new Date();
@@ -26,7 +27,7 @@ describe("« Publications prévues » : déjà enregistré", () => {
   });
 
   it("champ laissé vide : la valeur enregistrée est gardée", () => {
-    const r = buildSubmission({ defs: [], inputs: {}, existing: [], postsPlanned: "", best: "", notes: "", previous: { posts_planned: 12 } });
+    const r = buildSubmission({ defs: [], inputs: {}, existing: [], postsPlanned: "", best: "", notes: "", previous: { ...EMPTY_KPI, posts_planned: 12 } });
     expect("data" in r && r.data.posts_planned).toBe(12);
   });
 });
