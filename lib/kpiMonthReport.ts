@@ -1,5 +1,5 @@
 /** Rapport du mois : une seule saisie, qui alimente « Mes indicateurs » (kpi_values) et le rapport mensuel (kpi_reports). */
-import { EMPTY_KPI, kpiData, type KpiData } from "./kpi";
+import { EMPTY_KPI, kpiData, monthLabel, type KpiData } from "./kpi";
 import { parseNumber } from "./performance";
 
 type Def = { id: string; metric?: string | null; name: string };
@@ -52,4 +52,45 @@ export async function sendMonthReport(db: Db, args: { brandId: string; month: st
   const { data: rep, error } = await db.from("kpi_reports").upsert(row, { onConflict: "brand_profile_id,month" }).select("id, month, data, submitted_at, deadline").single();
   if (error || !rep) return { values: saved, report: null, error: "Les chiffres sont enregistrés, mais le rapport n'a pas pu être marqué comme envoyé. Réessayez." };
   return { values: saved, report: rep as SavedReport, error: null };
+}
+
+export const REPORT_DELETED_EVENT = "markodience:kpi-report-deleted";
+
+/** Texte de confirmation, qui nomme le mois. */
+export const confirmDeleteText = (month: string) => `Supprimer le rapport de ${monthLabel(month).toLowerCase()} et les chiffres de ce mois ? Cette action est définitive.`;
+
+/**
+ * Supprime le rapport d'un mois, puis ses chiffres. Ordre imposé : la base refuse la suppression du rapport au palier
+ * gratuit mais pas celle des chiffres, et des chiffres supprimés seuls seraient recréés depuis le rapport à l'ouverture suivante.
+ * `ask` : confirmation (annulée : rien n'est supprimé, error null).
+ */
+export async function deleteMonthReport(
+  db: Db,
+  brandId: string,
+  month: string,
+  ask: (text: string) => boolean = () => true,
+): Promise<{ ok: true; warning: string | null } | { ok: false; error: string | null }> {
+  if (!ask(confirmDeleteText(month))) return { ok: false, error: null };
+  const label = monthLabel(month).toLowerCase();
+  const { data, error } = await db.from("kpi_reports").delete().eq("brand_profile_id", brandId).eq("month", month).select("id");
+  if (error || !Array.isArray(data) || data.length === 0)
+    return { ok: false, error: `Le rapport de ${label} n'a pas été supprimé (accès refusé ou erreur). Rien n'a été effacé.` };
+  const { error: e2 } = await db.from("kpi_values").delete().eq("brand_profile_id", brandId).eq("month", month).select("id");
+  if (e2) return { ok: true, warning: `Le rapport de ${label} est supprimé, mais les chiffres de ce mois n'ont pas pu être supprimés. Réessayez depuis la page Performance ou prévenez le support.` };
+  return { ok: true, warning: null };
+}
+
+/** Détail de l'événement de suppression : valuesDeleted faux si les chiffres sont restés en base. */
+export type ReportDeleted = { month: string; valuesDeleted: boolean };
+export const reportDeletedDetail = (month: string, res: { warning: string | null }): ReportDeleted => ({ month, valuesDeleted: res.warning === null });
+
+/**
+ * État de l'écran après suppression : le rapport du mois est retiré ; ses chiffres aussi, sauf s'ils sont restés en base
+ * (l'écran ne doit pas contredire la base). Le reste est intact.
+ */
+export function afterReportDeleted<R extends { month: string }, V extends { month: string }>(s: { reports?: R[]; values?: V[] }, d: ReportDeleted) {
+  return {
+    reports: (s.reports ?? []).filter((r) => r.month !== d.month),
+    values: d.valuesDeleted ? (s.values ?? []).filter((v) => v.month !== d.month) : (s.values ?? []),
+  };
 }
