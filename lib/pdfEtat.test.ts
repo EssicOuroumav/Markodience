@@ -47,4 +47,23 @@ describe("PDF KPI : même état que la page, publications prévues", () => {
     expect(t).toContain("Publications réalisées / planifiées | 3 / 4");
     expect(t).not.toContain("Publications réalisées / prévues");
   });
+
+  it("colonne État aussi avec un seuil sans objectif", () => {
+    const only = [def("s", "Demandes", { alert_threshold: 1 })];
+    const t = text(buildKpiPdf({ brandName: "M", month: M, data: EMPTY_KPI, content: kpiReportContent(only, [{ definition_id: "s", month: M, value: 0 }], [], M), exportDate: "2026-12-18" }));
+    expect(t).toContain("État");
+    expect(t).toContain("Alerte");
+  });
+
+  it("tableau qui remplit la page : la ligne des publications passe sur une nouvelle page, sans toucher le pied de page", () => {
+    const many = Array.from({ length: 22 }, (_, i) => def(`d${i}`, `Indicateur ${i + 1}`, { baseline: 0, target: 10 })) // 22 lignes : le tableau finit juste au-dessus de la marge basse;
+    const doc = buildKpiPdf({ brandName: "M", month: M, data: { ...EMPTY_KPI, posts_done: 1, posts_planned: 2 }, content: kpiReportContent(many, [], [], M), exportDate: "2026-12-18" });
+    const pageH = doc.internal.pageSize.getHeight();
+    const raw = doc.output();
+    const m = [...raw.matchAll(/([\d.]+) ([\d.]+) Td\s*\(Publications réalisées \/ prévues : 1 \/ 2\) Tj/g)];
+    expect(m).toHaveLength(1);
+    const yFromBottomPt = Number(m[0][2]);
+    expect(yFromBottomPt / 2.83465).toBeGreaterThan(25); // au-dessus de la marge basse (mm)
+    expect(pageH).toBeGreaterThan(0);
+  });
 });

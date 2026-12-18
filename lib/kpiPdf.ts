@@ -69,6 +69,10 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
   let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   // Tableau complet : les publications prévues ne sont pas un indicateur, on les rappelle sous le tableau.
   if (content && content.rows.length) {
+    if (y > pageH - 25) {
+      doc.addPage();
+      y = MARGIN;
+    }
     doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(...INK);
     doc.text(`Publications réalisées / prévues : ${formatNumber(data.posts_done)} / ${formatNumber(data.posts_planned)}`, MARGIN, y);
     y += 10;
