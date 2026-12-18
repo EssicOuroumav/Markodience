@@ -10,8 +10,8 @@ export type ActionStatus = (typeof ACTION_STATUSES)[number];
 export const ACTION_STATUS_LABEL: Record<ActionStatus, string> = { a_faire: "À faire", en_cours: "En cours", fait: "Fait" };
 
 export type KpiDef = { baseline: number | null; target: number | null; alert_threshold: number | null; direction: KpiDirection };
-export type KpiState = "sans_donnee" | "atteint" | "en_bonne_voie" | "en_retard" | "alerte";
-export const KPI_STATE_LABEL: Record<KpiState, string> = { sans_donnee: "Sans donnée", atteint: "Objectif atteint", en_bonne_voie: "En bonne voie", en_retard: "En retard", alerte: "Seuil d'alerte franchi" };
+export type KpiState = "sans_donnee" | "sans_objectif" | "atteint" | "en_bonne_voie" | "en_retard" | "alerte";
+export const KPI_STATE_LABEL: Record<KpiState, string> = { sans_donnee: "Sans donnée", sans_objectif: "Sans objectif", atteint: "Objectif atteint", en_bonne_voie: "En bonne voie", en_retard: "En retard", alerte: "Seuil d'alerte franchi" };
 
 const better = (d: KpiDirection, a: number, b: number) => (d === "hausse" ? a >= b : a <= b);
 
@@ -26,6 +26,8 @@ export function kpiState(def: KpiDef, value: number | null): KpiState {
   if (value === null) return "sans_donnee";
   if (def.alert_threshold !== null && !better(def.direction, value, def.alert_threshold)) return "alerte";
   if (def.target !== null && better(def.direction, value, def.target)) return "atteint";
+  // Sans objectif, on ne peut pas dire qu'il est « en bonne voie ».
+  if (def.target === null) return "sans_objectif";
   const p = progress(def, value);
   if (p === null) return "en_bonne_voie";
   return p >= 0.5 ? "en_bonne_voie" : "en_retard";
@@ -33,11 +35,18 @@ export function kpiState(def: KpiDef, value: number | null): KpiState {
 
 export const STATE_CLS: Record<KpiState, string> = {
   sans_donnee: "bg-black/[0.07] text-ink-secondary",
+  sans_objectif: "bg-black/[0.07] text-ink-secondary",
   atteint: "bg-success/20 text-ink",
   en_bonne_voie: "bg-accent-soft text-accent",
   en_retard: "bg-warning/25 text-ink",
   alerte: "bg-danger/15 text-danger",
 };
+
+/** Résumé de l'écran : en bonne voie ou atteints, en retard, en alerte, et à part ceux sans objectif. */
+export function stateCounts(states: KpiState[]) {
+  const n = (...k: KpiState[]) => states.filter((s) => k.includes(s)).length;
+  return { ok: n("atteint", "en_bonne_voie"), retard: n("en_retard"), alerte: n("alerte"), sansObjectif: n("sans_objectif") };
+}
 
 /** Variation entre les deux dernières valeurs (triées du plus ancien au plus récent). */
 export function lastChange(values: { month: string; value: number }[]): number | null {

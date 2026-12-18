@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { monthLabel } from "@/lib/kpi";
 import { CAUSE_PREFIX, causeOf, monthTrend, trendText } from "@/lib/kpiTrend";
 import {
-  ACTION_STATUSES, ACTION_STATUS_LABEL, KPI_DIRECTIONS, KPI_DIRECTION_LABEL, KPI_PERIODS, KPI_PERIOD_LABEL, KPI_STATE_LABEL, STATE_CLS,
+  ACTION_STATUSES, ACTION_STATUS_LABEL, KPI_DIRECTIONS, KPI_DIRECTION_LABEL, KPI_PERIODS, KPI_PERIOD_LABEL, KPI_STATE_LABEL, STATE_CLS, stateCounts,
   formatValue, kpiState, parseNumber, progress, type ActionStatus, type KpiDirection, type KpiPeriod,
 } from "@/lib/performance";
 import EditableText from "./EditableText";
@@ -45,7 +45,7 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
   const series = (id: string) => values.filter((v) => v.definition_id === id).sort((a, b) => a.month.localeCompare(b.month));
   const latest = (id: string) => series(id).at(-1) ?? null;
   const states = defs.map((d) => ({ d, state: kpiState(d, latest(d.id)?.value ?? null) }));
-  const counts = { alerte: states.filter((s) => s.state === "alerte").length, retard: states.filter((s) => s.state === "en_retard").length, ok: states.filter((s) => s.state === "atteint" || s.state === "en_bonne_voie").length };
+  const counts = stateCounts(states.map((s) => s.state));
   const plainActions = actions.filter((a) => !a.title.startsWith(CAUSE_PREFIX));
   const openActions = plainActions.filter((a) => a.status !== "fait");
   const [causeDrafts, setCauseDrafts] = useState<Record<string, string>>({});
@@ -164,7 +164,7 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
       {error && <GenerateError message={error} onRetry={() => setError(null)} />}
 
       {defs.length > 0 && (
-        <p className="text-[15px] text-ink-secondary"><span className="font-semibold text-ink">{counts.ok}</span> en bonne voie ou atteints · <span className="font-semibold text-ink">{counts.retard}</span> en retard · <span className="font-semibold text-danger">{counts.alerte}</span> sous le seuil d&apos;alerte</p>
+        <p className="text-[15px] text-ink-secondary"><span className="font-semibold text-ink">{counts.ok}</span> en bonne voie ou atteints · <span className="font-semibold text-ink">{counts.retard}</span> en retard · <span className="font-semibold text-danger">{counts.alerte}</span> sous le seuil d&apos;alerte{counts.sansObjectif > 0 && <> · <span className="font-semibold text-ink">{counts.sansObjectif}</span> sans objectif</>}</p>
       )}
 
       {adding && (
