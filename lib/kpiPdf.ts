@@ -60,7 +60,7 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
       ["Publications réalisées / planifiées", `${formatNumber(data.posts_done)} / ${formatNumber(data.posts_planned)}`],
       ...customIndicators.map((c): [string, string] => [c.unit ? `${c.label} (${c.unit})` : c.label, formatNumber(data.custom?.[c.key] ?? 0)]),
     ], columnStyles: { 1: { halign: "right" as const, fontStyle: "bold" as const } } }),
-    styles: { font: "helvetica", fontSize: 10, textColor: INK, cellPadding: 3 },
+    styles: { font: "helvetica", textColor: INK, ...(content && compactTable(content) ? { fontSize: 9.5, cellPadding: 2.5 } : { fontSize: 10, cellPadding: 3 }) },
     headStyles: { fillColor: ACCENT, textColor: 255, fontStyle: "bold" },
     bodyStyles: { fillColor: [255, 255, 255] },
     alternateRowStyles: { fillColor: ROW_ALT },
@@ -125,10 +125,20 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
   return doc;
 }
 
+/** Tableau resserré (police et marges réduites, largeurs fixes) seulement quand il a les colonnes Objectif ou État. */
+export const compactTable = (c: ReportContent) => c.rows.length > 0 && (c.hasTargets || c.hasAlerts);
+
 /** Tableau complet : colonnes Objectif / Progression si un indicateur a un objectif ; État (comme la page) dès qu'il y a un objectif ou un seuil. */
 function fullTable(c: ReportContent) {
   const withState = c.hasTargets || c.hasAlerts;
   const head = ["Indicateur", "Valeur", "Évolution", ...(c.hasTargets ? ["Objectif", "Progression"] : []), ...(withState ? ["État"] : [])];
   const body = c.rows.map((r) => [r.name, r.value, r.evolution, ...(c.hasTargets ? [r.target, r.progress] : []), ...(withState ? [r.state] : [])]);
-  return { head: [head], body, columnStyles: { 1: { halign: "right" as const, fontStyle: "bold" as const }, 2: { halign: "right" as const } } };
+  // Largeurs fixes (mm) pour les colonnes courtes : l'état tient sur une ligne, l'indicateur prend le reste.
+  // Sans objectif ni seuil : tableau à 3 colonnes, mise en page inchangée (largeurs automatiques).
+  const widths = withState ? [20, 22, ...(c.hasTargets ? [20, 27] : []), 33] : [];
+  const columnStyles: Record<number, { cellWidth?: number; halign?: "right"; fontStyle?: "bold" }> = {};
+  widths.forEach((w, i) => (columnStyles[i + 1] = { cellWidth: w }));
+  columnStyles[1] = { ...columnStyles[1], halign: "right", fontStyle: "bold" };
+  columnStyles[2] = { ...columnStyles[2], halign: "right" };
+  return { head: [head], body, columnStyles };
 }
