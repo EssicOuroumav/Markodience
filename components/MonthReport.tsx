@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
 import { dateLabel, deadlineFor, deadlineState, monthLabel, recentMonths } from "@/lib/kpi";
-import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, buildSubmission, sendMonthReport } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
 import { formatValue } from "@/lib/performance";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -43,9 +43,10 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
   // Rapport supprimé depuis « Rapports envoyés » : le mois redevient « à envoyer », vide.
   useEffect(() => {
     const onDeleted = (e: Event) => {
-      const gone = (e as CustomEvent<{ month: string }>).detail?.month;
+      const d = (e as CustomEvent<ReportDeleted>).detail;
+      const gone = d?.month;
       if (!gone) return;
-      setReports((rs) => afterReportDeleted({ reports: rs }, gone).reports);
+      setReports((rs) => afterReportDeleted({ reports: rs }, d).reports);
       if (gone === month) {
         setInputs({});
         setPostsPlanned(planned(undefined));

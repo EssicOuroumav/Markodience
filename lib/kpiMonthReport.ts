@@ -73,14 +73,24 @@ export async function deleteMonthReport(
   if (!ask(confirmDeleteText(month))) return { ok: false, error: null };
   const label = monthLabel(month).toLowerCase();
   const { data, error } = await db.from("kpi_reports").delete().eq("brand_profile_id", brandId).eq("month", month).select("id");
-  if (error || !Array.isArray(data) || data.length !== 1)
+  if (error || !Array.isArray(data) || data.length === 0)
     return { ok: false, error: `Le rapport de ${label} n'a pas été supprimé (accès refusé ou erreur). Rien n'a été effacé.` };
   const { error: e2 } = await db.from("kpi_values").delete().eq("brand_profile_id", brandId).eq("month", month).select("id");
   if (e2) return { ok: true, warning: `Le rapport de ${label} est supprimé, mais les chiffres de ce mois n'ont pas pu être supprimés. Réessayez depuis la page Performance ou prévenez le support.` };
   return { ok: true, warning: null };
 }
 
-/** État de l'écran après suppression : rapport et chiffres du mois retirés, le reste intact. */
-export function afterReportDeleted<R extends { month: string }, V extends { month: string }>(s: { reports?: R[]; values?: V[] }, month: string) {
-  return { reports: (s.reports ?? []).filter((r) => r.month !== month), values: (s.values ?? []).filter((v) => v.month !== month) };
+/** Détail de l'événement de suppression : valuesDeleted faux si les chiffres sont restés en base. */
+export type ReportDeleted = { month: string; valuesDeleted: boolean };
+export const reportDeletedDetail = (month: string, res: { warning: string | null }): ReportDeleted => ({ month, valuesDeleted: res.warning === null });
+
+/**
+ * État de l'écran après suppression : le rapport du mois est retiré ; ses chiffres aussi, sauf s'ils sont restés en base
+ * (l'écran ne doit pas contredire la base). Le reste est intact.
+ */
+export function afterReportDeleted<R extends { month: string }, V extends { month: string }>(s: { reports?: R[]; values?: V[] }, d: ReportDeleted) {
+  return {
+    reports: (s.reports ?? []).filter((r) => r.month !== d.month),
+    values: d.valuesDeleted ? (s.values ?? []).filter((v) => v.month !== d.month) : (s.values ?? []),
+  };
 }

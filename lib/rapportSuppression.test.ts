@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import ReportHistoryItem from "../components/ReportHistoryItem";
-import { REPORT_DELETED_EVENT, afterReportDeleted, confirmDeleteText, deleteMonthReport } from "./kpiMonthReport";
+import { REPORT_DELETED_EVENT, afterReportDeleted, confirmDeleteText, deleteMonthReport, reportDeletedDetail } from "./kpiMonthReport";
 import { planSync } from "./kpiUnify";
 
 type Call = { table: string; op: string; filters: string[] };
@@ -75,7 +75,7 @@ describe("supprimer un rapport du mois", () => {
   it("les trois parties de l'écran se mettent à jour, autres mois inchangés", () => {
     const reports = [{ id: "a", month: "2026-12-01" }, { id: "b", month: "2026-11-01" }];
     const values = [{ id: "v1", definition_id: "d1", month: "2026-12-01", value: 5 }, { id: "v2", definition_id: "d1", month: "2026-11-01", value: 3 }];
-    const next = afterReportDeleted({ reports, values }, "2026-12-01");
+    const next = afterReportDeleted({ reports, values }, reportDeletedDetail("2026-12-01", { warning: null }));
     expect(next.reports).toEqual([{ id: "b", month: "2026-11-01" }]);
     expect(next.values).toEqual([{ id: "v2", definition_id: "d1", month: "2026-11-01", value: 3 }]);
     for (const f of ["components/KpiTab.tsx", "components/MonthReport.tsx", "components/PerformanceTab.tsx"]) {
@@ -96,5 +96,21 @@ describe("supprimer un rapport du mois", () => {
     const src = readFileSync(join(process.cwd(), "lib/multiExport.ts"), "utf8");
     expect(src).toMatch(/from\("kpi_reports"\)\.select\("data, submitted_at"\)\.eq\("brand_profile_id", b\.id\)\.eq\("month", month\)/);
     expect(src).toContain("if (report && data)");
+  });
+
+  it("chiffres restés en base : l'écran les garde (il ne contredit pas la base), le rapport disparaît", async () => {
+    const res = await deleteMonthReport(fakeDb({ valuesError: true }).db as never, "b1", "2026-12-01");
+    if (!res.ok) throw new Error("attendu ok");
+    const d = reportDeletedDetail("2026-12-01", res);
+    expect(d).toEqual({ month: "2026-12-01", valuesDeleted: false });
+    const values = [{ id: "v1", month: "2026-12-01" }];
+    expect(afterReportDeleted({ reports: [{ month: "2026-12-01" }], values }, d)).toEqual({ reports: [], values });
+  });
+
+  it("l'événement envoyé porte le résultat réel ; chaque partie applique afterReportDeleted au détail reçu", () => {
+    const tab = readFileSync(join(process.cwd(), "components/KpiTab.tsx"), "utf8");
+    expect(tab).toContain("detail: reportDeletedDetail(month, res)");
+    for (const f of ["components/KpiTab.tsx", "components/MonthReport.tsx", "components/PerformanceTab.tsx"])
+      expect(readFileSync(join(process.cwd(), f), "utf8")).toMatch(/afterReportDeleted\(\{ (reports|values): (rs|vs) \}, d\)/);
   });
 });

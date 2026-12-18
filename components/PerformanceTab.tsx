@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { REPORT_DELETED_EVENT, afterReportDeleted } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, afterReportDeleted, type ReportDeleted } from "@/lib/kpiMonthReport";
 import { createClient } from "@/lib/supabase/client";
 import { monthLabel } from "@/lib/kpi";
 import { CAUSE_PREFIX, causeOf, monthTrend, trendText } from "@/lib/kpiTrend";
@@ -30,8 +30,8 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
   // Rapport supprimé : les chiffres de ce mois disparaissent des indicateurs.
   useEffect(() => {
     const onDeleted = (e: Event) => {
-      const month = (e as CustomEvent<{ month: string }>).detail?.month;
-      if (month) setValues((vs) => afterReportDeleted({ values: vs }, month).values);
+      const d = (e as CustomEvent<ReportDeleted>).detail;
+      if (d?.month) setValues((vs) => afterReportDeleted({ values: vs }, d).values);
     };
     window.addEventListener(REPORT_DELETED_EVENT, onDeleted);
     return () => window.removeEventListener(REPORT_DELETED_EVENT, onDeleted);

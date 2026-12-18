@@ -7,7 +7,7 @@ import { EMPTY_KPI, dateLabel, deadlineFor, deadlineState, kpiData, monthLabel, 
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
 import type { Indicator } from "@/lib/objectives";
-import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, deleteMonthReport } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, deleteMonthReport, reportDeletedDetail, type ReportDeleted } from "@/lib/kpiMonthReport";
 import ReportHistoryItem from "./ReportHistoryItem";
 
 export type KpiReport = { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null };
@@ -44,8 +44,8 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
       if (rep?.month) setReports((rs) => [rep, ...rs.filter((r) => r.month !== rep.month)]);
     };
     const onDeleted = (e: Event) => {
-      const month = (e as CustomEvent<{ month: string }>).detail?.month;
-      if (month) setReports((rs) => afterReportDeleted({ reports: rs }, month).reports);
+      const d = (e as CustomEvent<ReportDeleted>).detail;
+      if (d?.month) setReports((rs) => afterReportDeleted({ reports: rs }, d).reports);
     };
     window.addEventListener(REPORT_SAVED_EVENT, onSaved);
     window.addEventListener(REPORT_DELETED_EVENT, onDeleted);
@@ -118,7 +118,7 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
       return;
     }
     if (viewing?.month === month) setViewing(null);
-    window.dispatchEvent(new CustomEvent(REPORT_DELETED_EVENT, { detail: { month } }));
+    window.dispatchEvent(new CustomEvent(REPORT_DELETED_EVENT, { detail: reportDeletedDetail(month, res) }));
     notifyProgress();
     if (res.warning) setError(res.warning);
   }
