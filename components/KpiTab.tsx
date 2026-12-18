@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
-import { EMPTY_KPI, dateLabel, deadlineFor, deadlineState, kpiData, monthLabel, recentMonths, wasOnTime, type KpiData } from "@/lib/kpi";
+import { EMPTY_KPI, dateLabel, deadlineFor, deadlineState, kpiData, monthLabel, recentMonths, type KpiData } from "@/lib/kpi";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
 import type { Indicator } from "@/lib/objectives";
-import { REPORT_SAVED_EVENT } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, deleteMonthReport } from "@/lib/kpiMonthReport";
+import ReportHistoryItem from "./ReportHistoryItem";
 
 export type KpiReport = { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null };
 
@@ -34,6 +35,7 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
   const [save, setSave] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,8 +43,16 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
       const rep = (e as CustomEvent<KpiReport>).detail;
       if (rep?.month) setReports((rs) => [rep, ...rs.filter((r) => r.month !== rep.month)]);
     };
+    const onDeleted = (e: Event) => {
+      const month = (e as CustomEvent<{ month: string }>).detail?.month;
+      if (month) setReports((rs) => afterReportDeleted({ reports: rs }, month).reports);
+    };
     window.addEventListener(REPORT_SAVED_EVENT, onSaved);
-    return () => window.removeEventListener(REPORT_SAVED_EVENT, onSaved);
+    window.addEventListener(REPORT_DELETED_EVENT, onDeleted);
+    return () => {
+      window.removeEventListener(REPORT_SAVED_EVENT, onSaved);
+      window.removeEventListener(REPORT_DELETED_EVENT, onDeleted);
+    };
   }, []);
 
   useEffect(() => {
@@ -97,6 +107,22 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
     notifyProgress();
   }
 
+  async function removeReport(month: string) {
+    if (deleting) return;
+    setError(null);
+    setDeleting(month);
+    const res = await deleteMonthReport(supabase, brandId, month, (t) => window.confirm(t));
+    setDeleting(null);
+    if (!res.ok) {
+      if (res.error) setError(res.error);
+      return;
+    }
+    if (viewing?.month === month) setViewing(null);
+    window.dispatchEvent(new CustomEvent(REPORT_DELETED_EVENT, { detail: { month } }));
+    notifyProgress();
+    if (res.warning) setError(res.warning);
+  }
+
   async function saveDay(next: number) {
     const d = Math.min(28, Math.max(1, next || 5));
     setDay(d);
@@ -130,19 +156,11 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
           <p className="mt-3 text-ink-secondary">Aucun rapport soumis pour l&apos;instant.</p>
         ) : (
           <ul className="mt-4 space-y-3">
-            {[...reports].sort((a, b) => b.month.localeCompare(a.month)).map((r) => {
-              const onTime = r.submitted_at && r.deadline ? wasOnTime(r.submitted_at, r.deadline) : true;
-              return (
-                <li key={r.id} className="card flex flex-wrap items-center gap-3">
-                  <button type="button" className="min-w-0 flex-1 text-left" disabled={historyOnly} onClick={() => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`Voir le rapport de ${monthLabel(r.month)}`}>
-                    <span className="block text-[17px] font-medium">{monthLabel(r.month)}</span>
-                    <span className="caption">{r.submitted_at ? `Soumis le ${dateLabel(r.submitted_at)}` : "Non soumis"}</span>
-                  </button>
-                  <span className={`rounded-pill px-3 py-1 text-[13px] font-medium ${onTime ? "bg-success/20" : "bg-danger/20"}`}>{onTime ? "À temps" : "En retard"}</span>
-                  <button type="button" className="btn-secondary" aria-label={`Exporter ${monthLabel(r.month)} en PDF`} onClick={() => exportPdf(r.month, r.data)}>PDF</button>
-                </li>
-              );
-            })}
+            {[...reports].sort((a, b) => b.month.localeCompare(a.month)).map((r) => (
+              <ReportHistoryItem key={r.id} report={r} busy={deleting !== null} viewable={!historyOnly}
+                onView={() => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                onPdf={() => exportPdf(r.month, r.data)} onDelete={() => void removeReport(r.month)} />
+            ))}
           </ul>
         )}
       </div>

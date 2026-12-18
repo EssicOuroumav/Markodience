@@ -1,7 +1,8 @@
 "use client";
 
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { REPORT_DELETED_EVENT, afterReportDeleted } from "@/lib/kpiMonthReport";
 import { createClient } from "@/lib/supabase/client";
 import { monthLabel } from "@/lib/kpi";
 import { CAUSE_PREFIX, causeOf, monthTrend, trendText } from "@/lib/kpiTrend";
@@ -26,6 +27,15 @@ export default function PerformanceTab({ brandId, initialDefs, initialValues, in
   const supabase = createClient();
   const [defs, setDefs] = useState(initialDefs);
   const [values, setValues] = useState(initialValues);
+  // Rapport supprimé : les chiffres de ce mois disparaissent des indicateurs.
+  useEffect(() => {
+    const onDeleted = (e: Event) => {
+      const month = (e as CustomEvent<{ month: string }>).detail?.month;
+      if (month) setValues((vs) => afterReportDeleted({ values: vs }, month).values);
+    };
+    window.addEventListener(REPORT_DELETED_EVENT, onDeleted);
+    return () => window.removeEventListener(REPORT_DELETED_EVENT, onDeleted);
+  }, []);
   const [actions, setActions] = useState(initialActions);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(EMPTY);

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
 import { dateLabel, deadlineFor, deadlineState, monthLabel, recentMonths } from "@/lib/kpi";
-import { REPORT_SAVED_EVENT, buildSubmission, sendMonthReport } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, buildSubmission, sendMonthReport } from "@/lib/kpiMonthReport";
 import { formatValue } from "@/lib/performance";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -39,6 +39,24 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
   const monthValues = values.filter((v) => v.month === month);
   const deadline = report?.deadline ?? deadlineFor(month, day);
   const state = deadlineState(today, deadline, report?.submitted_at ?? null);
+
+  // Rapport supprimé depuis « Rapports envoyés » : le mois redevient « à envoyer », vide.
+  useEffect(() => {
+    const onDeleted = (e: Event) => {
+      const gone = (e as CustomEvent<{ month: string }>).detail?.month;
+      if (!gone) return;
+      setReports((rs) => afterReportDeleted({ reports: rs }, gone).reports);
+      if (gone === month) {
+        setInputs({});
+        setPostsPlanned(planned(undefined));
+        setBest("");
+        setNotes("");
+        setSave("idle");
+      }
+    };
+    window.addEventListener(REPORT_DELETED_EVENT, onDeleted);
+    return () => window.removeEventListener(REPORT_DELETED_EVENT, onDeleted);
+  }, [month]);
 
   function pickMonth(m: string) {
     const r = reports.find((x) => x.month === m);
