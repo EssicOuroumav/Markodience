@@ -46,7 +46,7 @@ export default async function KpiPage() {
         ))}
       </p>
       <PerformanceTab key={`perf-${active.id}`} brandId={active.id} initialDefs={(defs as KpiDefinition[]) ?? []} initialValues={((vals ?? []) as KpiValue[]).map((v) => ({ ...v, value: Number(v.value) }))} initialActions={(acts as KpiAction[]) ?? []} planIndicators={planned.success ? planned.data.rows.map((r) => r.indicator) : []} reports={(reports as KpiReport[]) ?? []} deadlineDay={brand?.kpi_deadline_day ?? 5} />
-      <details className="mt-8">
+      <details open className="mt-8">
         <summary className="cursor-pointer text-[16px] font-semibold">Rapports envoyés (export PDF)</summary>
         <div className="mt-4">
           <KpiTab
