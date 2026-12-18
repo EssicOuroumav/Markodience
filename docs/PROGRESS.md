@@ -174,3 +174,4 @@ Le propriétaire a supprimé les données de test (ONG AICHA et CIV'ART) : le ta
 - [x] Suppression d'un rapport du mois (lot `rapport-suppr`, 2026-12-18) : corbeille dans « Rapports envoyés », confirmation nommant le mois, rapport supprimé puis chiffres du mois ; écran mis à jour sans rechargement ; aucune migration (politiques déjà en place).
 - [x] Retouches Performance (lot `perf-retouches`, 2026-12-18) : rapport envoyé ouvrable dans « Rapport du mois » ; état « Sans objectif » compté à part ; « Déjà enregistré » sous « Publications prévues » (0 compris) ; « Rapports envoyés » ouvert par défaut.
 - [x] PDF KPI (lot `pdf-kpi`, 2026-12-18) : colonne État identique à la page pour chaque indicateur ; ligne « Publications réalisées / prévues » sous le tableau.
+- [x] PDF KPI mise en page (lot `pdf-kpi2`, 2026-12-18) : colonnes à largeur fixe quand il y a objectifs ou seuils, état sur une ligne, rapport de 12 indicateurs sur une page ; tableau simple inchangé.
