@@ -81,6 +81,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
     const rep = res.report;
     setReports((rs) => [rep as Report, ...rs.filter((r) => r.month !== month)]);
     setInputs({});
+    setPostsPlanned(""); // la valeur envoyée s'affiche dans « Déjà enregistré »
     setSave("saved");
     notifyProgress();
     window.dispatchEvent(new CustomEvent(REPORT_SAVED_EVENT, { detail: rep }));

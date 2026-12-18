@@ -30,4 +30,11 @@ describe("« Publications prévues » : déjà enregistré", () => {
     const r = buildSubmission({ defs: [], inputs: {}, existing: [], postsPlanned: "", best: "", notes: "", previous: { ...EMPTY_KPI, posts_planned: 12 } });
     expect("data" in r && r.data.posts_planned).toBe(12);
   });
+
+  it("après un envoi, le champ est vidé : la valeur s'affiche dans « Déjà enregistré »", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../components/MonthReport.tsx", import.meta.url), "utf8");
+    const submit = src.slice(src.indexOf("async function submit()"), src.indexOf("async function saveDay("));
+    expect(submit).toMatch(/setInputs\(\{\}\);\s*setPostsPlanned\(""\)/);
+  });
 });
