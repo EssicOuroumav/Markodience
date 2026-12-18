@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
 import { dateLabel, deadlineFor, deadlineState, monthLabel, recentMonths } from "@/lib/kpi";
-import { REPORT_DELETED_EVENT, REPORT_OPEN_EVENT, REPORT_SAVED_EVENT, monthAfterDelete, monthOptions, unsentInputs, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_OPEN_EVENT, REPORT_SAVED_EVENT, monthAfterDelete, monthOptions, plannedSaved, unsentInputs, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
 import { formatValue } from "@/lib/performance";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -18,10 +18,6 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 const text = (data: unknown, k: string) => (data && typeof data === "object" && typeof (data as Record<string, unknown>)[k] === "string" ? String((data as Record<string, unknown>)[k]) : "");
-const planned = (data: unknown) => {
-  const v = data && typeof data === "object" ? (data as Record<string, unknown>).posts_planned : undefined;
-  return typeof v === "number" && v > 0 ? String(v) : "";
-};
 
 export default function MonthReport({ brandId, defs, values, reports: initialReports, deadlineDay, onSaved, today = todayIso() }: Props) {
   const [reports, setReports] = useState(initialReports);
@@ -30,7 +26,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
   const [month, setMonth] = useState(months[0]);
   const report = reports.find((r) => r.month === month) ?? null;
   const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [postsPlanned, setPostsPlanned] = useState(planned(report?.data));
+  const [postsPlanned, setPostsPlanned] = useState("");
   const [best, setBest] = useState(text(report?.data, "best_content"));
   const [notes, setNotes] = useState(text(report?.data, "notes"));
   const [day, setDay] = useState(deadlineDay);
@@ -52,7 +48,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
         // Mois ancien (hors des 12 derniers) : il disparaît de la liste, on revient au mois en cours.
         setMonth((cur) => monthAfterDelete(cur, gone, recentMonths(new Date())));
         setInputs({});
-        setPostsPlanned(planned(undefined));
+        setPostsPlanned("");
         setBest("");
         setNotes("");
         setSave("idle");
@@ -66,7 +62,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
     const r = reports.find((x) => x.month === m);
     setMonth(m);
     setInputs({});
-    setPostsPlanned(planned(r?.data));
+    setPostsPlanned("");
     setBest(text(r?.data, "best_content"));
     setNotes(text(r?.data, "notes"));
     setError(null);
@@ -85,6 +81,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
     const rep = res.report;
     setReports((rs) => [rep as Report, ...rs.filter((r) => r.month !== month)]);
     setInputs({});
+    setPostsPlanned(""); // la valeur envoyée s'affiche dans « Déjà enregistré »
     setSave("saved");
     notifyProgress();
     window.dispatchEvent(new CustomEvent(REPORT_SAVED_EVENT, { detail: rep }));
@@ -142,7 +139,8 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
         })}
         <div>
           <label className="label" htmlFor="mr-planned">Publications prévues</label>
-          <input id="mr-planned" className="input" inputMode="numeric" value={postsPlanned} placeholder="0" onChange={(e) => setPostsPlanned(e.target.value)} />
+          <input id="mr-planned" className="input" inputMode="numeric" value={postsPlanned} placeholder={String(plannedSaved(report?.data) ?? 0)} onChange={(e) => setPostsPlanned(e.target.value)} />
+          {plannedSaved(report?.data) !== null && <p className="caption mt-1">Déjà enregistré : {plannedSaved(report?.data)}. Laissez vide pour le garder.</p>}
         </div>
       </div>
       <div className="mt-5">

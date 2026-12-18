@@ -110,3 +110,9 @@ export const unsentInputs = (inputs: Record<string, string>, current: string, ta
 export function monthOptions(recent: string[], reports: { month: string }[]): string[] {
   return [...new Set([...recent, ...reports.map((r) => r.month)])].sort((a, b) => b.localeCompare(a));
 }
+
+/** « Publications prévues » déjà enregistrées dans le rapport du mois (0 compris), ou null s'il n'y en a pas. */
+export function plannedSaved(data: unknown): number | null {
+  const v = data && typeof data === "object" ? (data as Record<string, unknown>).posts_planned : undefined;
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
