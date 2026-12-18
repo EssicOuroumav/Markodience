@@ -67,6 +67,12 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
   });
 
   let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+  // Tableau complet : les publications prévues ne sont pas un indicateur, on les rappelle sous le tableau.
+  if (content && content.rows.length) {
+    doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(...INK);
+    doc.text(`Publications réalisées / prévues : ${formatNumber(data.posts_done)} / ${formatNumber(data.posts_planned)}`, MARGIN, y);
+    y += 10;
+  }
   const section = (title: string, text: string) => {
     const lines = doc.setFont("helvetica", "normal").setFontSize(10).splitTextToSize(text || "Non renseigné.", pageW - 2 * MARGIN) as string[];
     if (y + 8 + lines.length * 5 > pageH - 25) {
@@ -115,9 +121,10 @@ export function buildKpiPdf({ brandName, month, data, exportDate, watermark = fa
   return doc;
 }
 
-/** Tableau complet : colonnes Objectif / Progression et État seulement si au moins un indicateur en a. */
+/** Tableau complet : colonnes Objectif / Progression si un indicateur a un objectif ; État (comme la page) dès qu'il y a un objectif ou un seuil. */
 function fullTable(c: ReportContent) {
-  const head = ["Indicateur", "Valeur", "Évolution", ...(c.hasTargets ? ["Objectif", "Progression"] : []), ...(c.hasAlerts ? ["État"] : [])];
-  const body = c.rows.map((r) => [r.name, r.value, r.evolution, ...(c.hasTargets ? [r.target, r.progress] : []), ...(c.hasAlerts ? [r.alert ? "Alerte" : ""] : [])]);
+  const withState = c.hasTargets || c.hasAlerts;
+  const head = ["Indicateur", "Valeur", "Évolution", ...(c.hasTargets ? ["Objectif", "Progression"] : []), ...(withState ? ["État"] : [])];
+  const body = c.rows.map((r) => [r.name, r.value, r.evolution, ...(c.hasTargets ? [r.target, r.progress] : []), ...(withState ? [r.state] : [])]);
   return { head: [head], body, columnStyles: { 1: { halign: "right" as const, fontStyle: "bold" as const }, 2: { halign: "right" as const } } };
 }
