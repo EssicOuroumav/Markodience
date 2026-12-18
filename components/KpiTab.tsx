@@ -7,7 +7,7 @@ import { EMPTY_KPI, dateLabel, deadlineFor, deadlineState, kpiData, monthLabel, 
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import PageHeader from "./PageHeader";
 import type { Indicator } from "@/lib/objectives";
-import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, deleteMonthReport, reportDeletedDetail, type ReportDeleted } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_OPEN_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, deleteMonthReport, reportDeletedDetail, type ReportDeleted } from "@/lib/kpiMonthReport";
 import ReportHistoryItem from "./ReportHistoryItem";
 
 export type KpiReport = { id: string; month: string; data: unknown; submitted_at: string | null; deadline: string | null };
@@ -157,8 +157,10 @@ export default function KpiTab({ brandId, brandName, brandColor, logoUrl, deadli
         ) : (
           <ul className="mt-4 space-y-3">
             {[...reports].sort((a, b) => b.month.localeCompare(a.month)).map((r) => (
-              <ReportHistoryItem key={r.id} report={r} busy={deleting !== null} viewable={!historyOnly}
-                onView={() => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              <ReportHistoryItem key={r.id} report={r} busy={deleting !== null}
+                onView={historyOnly
+                  ? () => window.dispatchEvent(new CustomEvent(REPORT_OPEN_EVENT, { detail: { month: r.month } }))
+                  : () => { setViewing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                 onPdf={() => exportPdf(r.month, r.data)} onDelete={() => void removeReport(r.month)} />
             ))}
           </ul>

@@ -94,3 +94,11 @@ export function afterReportDeleted<R extends { month: string }, V extends { mont
     values: d.valuesDeleted ? (s.values ?? []).filter((v) => v.month !== d.month) : (s.values ?? []),
   };
 }
+
+/** Ouvrir un mois dans « Rapport du mois » depuis « Rapports envoyés ». */
+export const REPORT_OPEN_EVENT = "markodience:kpi-report-open";
+
+/** Mois proposés dans « Rapport du mois » : les mois récents, plus tout mois déjà envoyé, du plus récent au plus ancien. */
+export function monthOptions(recent: string[], reports: { month: string }[]): string[] {
+  return [...new Set([...recent, ...reports.map((r) => r.month)])].sort((a, b) => b.localeCompare(a));
+}
