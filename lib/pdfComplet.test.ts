@@ -33,7 +33,7 @@ const pdfText = (doc: ReturnType<typeof buildKpiPdf>) => {
 describe("PDF complet pour le client", () => {
   it("chaque indicateur : valeur, évolution, objectif, progression, alerte", () => {
     const c = kpiReportContent(defs, values, actions, "2027-02-01");
-    expect(c.rows[0]).toEqual({ name: "Portée", value: "1 200", evolution: "-40 %", target: "5 000", progress: "5 %", alert: true });
+    expect(c.rows[0]).toEqual({ name: "Portée", value: "1 200", evolution: "-40 %", target: "5 000", progress: "5 %", alert: true, state: "Alerte" });
     expect(c.rows[1]).toMatchObject({ name: "Engagement", value: "80", evolution: "nouveau", target: "—", progress: "—", alert: false });
     expect(c.rows[2]).toMatchObject({ name: "Dons reçus (FCFA)", value: "—", evolution: "—" });
   });
