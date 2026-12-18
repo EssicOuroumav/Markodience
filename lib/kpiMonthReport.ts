@@ -94,3 +94,19 @@ export function afterReportDeleted<R extends { month: string }, V extends { mont
     values: d.valuesDeleted ? (s.values ?? []).filter((v) => v.month !== d.month) : (s.values ?? []),
   };
 }
+
+/** Ouvrir un mois dans « Rapport du mois » depuis « Rapports envoyés ». */
+export const REPORT_OPEN_EVENT = "markodience:kpi-report-open";
+
+/** Mois proposés dans « Rapport du mois » : les mois récents, plus tout mois déjà envoyé, du plus récent au plus ancien. */
+/** Mois sélectionné après la suppression du rapport `gone` : un mois ancien sorti de la liste ramène au mois en cours. */
+export function monthAfterDelete(current: string, gone: string, recent: string[]): string {
+  return current === gone && !recent.includes(gone) ? recent[0] : current;
+}
+
+/** Faut-il prévenir avant d'ouvrir un autre mois ? Oui si des chiffres saisis n'ont pas été envoyés. */
+export const unsentInputs = (inputs: Record<string, string>, current: string, target: string) => target !== current && Object.values(inputs).some((v) => v.trim() !== "");
+
+export function monthOptions(recent: string[], reports: { month: string }[]): string[] {
+  return [...new Set([...recent, ...reports.map((r) => r.month)])].sort((a, b) => b.localeCompare(a));
+}

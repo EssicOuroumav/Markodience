@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyProgress } from "@/lib/progressEvents";
 import { dateLabel, deadlineFor, deadlineState, monthLabel, recentMonths } from "@/lib/kpi";
-import { REPORT_DELETED_EVENT, REPORT_SAVED_EVENT, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
+import { REPORT_DELETED_EVENT, REPORT_OPEN_EVENT, REPORT_SAVED_EVENT, monthAfterDelete, monthOptions, unsentInputs, afterReportDeleted, buildSubmission, sendMonthReport, type ReportDeleted } from "@/lib/kpiMonthReport";
 import { formatValue } from "@/lib/performance";
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 
@@ -24,8 +24,9 @@ const planned = (data: unknown) => {
 };
 
 export default function MonthReport({ brandId, defs, values, reports: initialReports, deadlineDay, onSaved, today = todayIso() }: Props) {
-  const months = recentMonths(new Date());
   const [reports, setReports] = useState(initialReports);
+  const months = monthOptions(recentMonths(new Date()), reports);
+  const boxRef = useRef<HTMLElement>(null);
   const [month, setMonth] = useState(months[0]);
   const report = reports.find((r) => r.month === month) ?? null;
   const [inputs, setInputs] = useState<Record<string, string>>({});
@@ -48,6 +49,8 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
       if (!gone) return;
       setReports((rs) => afterReportDeleted({ reports: rs }, d).reports);
       if (gone === month) {
+        // Mois ancien (hors des 12 derniers) : il disparaît de la liste, on revient au mois en cours.
+        setMonth((cur) => monthAfterDelete(cur, gone, recentMonths(new Date())));
         setInputs({});
         setPostsPlanned(planned(undefined));
         setBest("");
@@ -87,6 +90,19 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
     window.dispatchEvent(new CustomEvent(REPORT_SAVED_EVENT, { detail: rep }));
   }
 
+  // Ouverture depuis « Rapports envoyés » : ce mois est sélectionné et le bloc se montre.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const m = (e as CustomEvent<{ month: string }>).detail?.month;
+      if (!m) return;
+      if (unsentInputs(inputs, month, m) && !window.confirm("Des chiffres saisis n'ont pas été envoyés : ils seront perdus. Ouvrir quand même ce rapport ?")) return;
+      pickMonth(m);
+      boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    window.addEventListener(REPORT_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(REPORT_OPEN_EVENT, onOpen);
+  });
+
   async function saveDay(next: number) {
     const d = Math.min(28, Math.max(1, next || 5));
     setDay(d);
@@ -95,7 +111,7 @@ export default function MonthReport({ brandId, defs, values, reports: initialRep
   }
 
   return (
-    <section className="card-flat mb-10 !p-8">
+    <section ref={boxRef} className="card-flat mb-10 !p-8 scroll-mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="section-title">Rapport du mois</h2>
