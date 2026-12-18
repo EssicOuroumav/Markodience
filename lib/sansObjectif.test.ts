@@ -15,6 +15,7 @@ describe("indicateur sans objectif", () => {
 
   it("seuil franchi : alerte inchangée ; avec objectif : états inchangés", () => {
     expect(kpiState(def({ alert_threshold: 1 }), 0)).toBe("alerte");
+    expect(kpiState(def({ alert_threshold: 1 }), 3)).toBe("sans_objectif"); // seuil sans objectif, au-dessus du seuil
     expect(kpiState(def({ target: 10 }), 12)).toBe("atteint");
     expect(kpiState(def({ baseline: 0, target: 10 }), 6)).toBe("en_bonne_voie");
     expect(kpiState(def({ baseline: 0, target: 10 }), 2)).toBe("en_retard");
