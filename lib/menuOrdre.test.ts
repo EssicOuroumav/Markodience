@@ -12,7 +12,8 @@ describe("menu de gauche dans l'ordre du travail", () => {
   });
 
   it("Cibles : section de Ma marque, ancre « cibles », faite dès qu'une cible est nommée", () => {
-    expect(readFileSync(join(process.cwd(), "components/IdentityTab.tsx"), "utf8")).toMatch(/<article id="cibles"/);
+    expect(readFileSync(join(process.cwd(), "components/IdentityTab.tsx"), "utf8")).toMatch(/<TargetsCard /);
+    expect(readFileSync(join(process.cwd(), "components/identity/TargetsCard.tsx"), "utf8")).toMatch(/<article id="cibles"/);
     expect(hasTargets(null, 0)).toBe(false);
     expect(hasTargets([{ name: "  " }], 0)).toBe(false);
     expect(hasTargets([{ name: "Donateurs" }], 0)).toBe(true);

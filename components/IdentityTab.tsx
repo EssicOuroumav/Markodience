@@ -12,12 +12,12 @@ import { normalizeObjectives, type KpiPoint, type Objective } from "@/lib/object
 import SaveIndicator, { type SaveState } from "./SaveIndicator";
 import { AI_OFF_TITLE, NoAiNotice, useAiAvailable } from "./AiAvailability";
 import PageHeader from "./PageHeader";
+import TargetsCard, { type Segment } from "./identity/TargetsCard";
 import ExtendIdentity from "./ExtendIdentity";
 import { FOUNDATION_FIELDS, type Foundations, type IdentityExtendOutput } from "@/lib/identity";
 import { notifyProgress } from "@/lib/progressEvents";
 import { addValue, cleanAnswers, draftSaver, GOAL_LABELS, isBlankFoundations, readFoundations, initialAnswers, saveDraft, saveManualIdentity, validateQuestionnaire, type Answers } from "@/lib/identityManual";
 
-type Segment = { name: string; description: string; need: string; barriers?: string; channels?: string; language?: string; best_time?: string };
 type Color = { color: string; usage: string };
 export type Identity = {
   positioning: string | null;
@@ -283,28 +283,7 @@ export default function IdentityTab({
               <div className="mt-6"><ExtendIdentity brandId={brandId} what="Vous pouvez écrire ces éléments vous-même ci-dessus, ou laisser l'IA proposer mission, vision, valeurs, promesse, slogan, message clé et la charte graphique." onDone={(d: IdentityExtendOutput) => { setIdentity({ ...identity, foundations: d.foundations, visual_guide: d.visual_guide }); notifyProgress(); }} /></div>
             )}
           </article>
-        <article id="cibles" className="card-flat scroll-mt-6">
-          <div className="flex items-center gap-3"><span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Users size={19} strokeWidth={1.8} /></span><h2 className="section-title">Cibles prioritaires</h2></div>
-          <div className="mt-3 space-y-4">
-            {segments.map((s, i) => {
-              const upd = (k: keyof Segment) => (v: string) => persist({ target_segments: segments.map((x, j) => (j === i ? { ...x, [k]: v } : x)) });
-              return (
-                <div key={i} className="rounded-xl bg-canvas p-3">
-                  <EditableText label={`Nom du segment ${i + 1}`} className="font-semibold" value={s.name} onSave={upd("name")} />
-                  <EditableText multiline label={`Description du segment ${i + 1}`} className="text-[15px]" value={s.description} onSave={upd("description")} />
-                  <EditableText multiline label={`Besoin du segment ${i + 1}`} className="text-[15px] text-ink-secondary" value={s.need} onSave={upd("need")} />
-                  {(["barriers", "channels", "language", "best_time"] as const).some((k) => s[k]) && (
-                    <dl className="mt-1 grid gap-x-4 gap-y-1 border-t hairline pt-2 text-[14px] sm:grid-cols-2">
-                      {([["barriers", "Freins"], ["channels", "Où le toucher"], ["language", "Langue et registre"], ["best_time", "Meilleur moment"]] as const).map(([k, label]) => (
-                        <div key={k}><dt className="caption font-semibold uppercase tracking-[0.08em]">{label}</dt><dd><EditableText multiline label={`${label} du segment ${i + 1}`} className="text-[14px]" value={s[k] ?? ""} onSave={upd(k)} /></dd></div>
-                      ))}
-                    </dl>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </article>
+        <TargetsCard segments={segments} onChange={(next) => persist({ target_segments: next })} />
       </div>
       <div className="mt-8 flex items-center gap-4">
         <button type="button" className="btn-secondary" disabled={loading} onClick={() => {
