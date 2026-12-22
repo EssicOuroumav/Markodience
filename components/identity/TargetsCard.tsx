@@ -15,7 +15,7 @@ export default function TargetsCard({ segments, onChange }: { segments: Segment[
         {segments.map((s, i) => {
           const upd = (k: keyof Segment) => (v: string) => onChange(segments.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
           return (
-            <div key={i} className="rounded-xl bg-canvas p-3">
+            <div key={i} className="min-w-0 break-words rounded-xl bg-canvas p-3">
               <EditableText label={`Nom du segment ${i + 1}`} className="font-semibold" value={s.name} onSave={upd("name")} />
               <EditableText multiline label={`Description du segment ${i + 1}`} className="text-[15px]" value={s.description} onSave={upd("description")} />
               <EditableText multiline label={`Besoin du segment ${i + 1}`} className="text-[15px] text-ink-secondary" value={s.need} onSave={upd("need")} />
